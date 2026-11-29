@@ -1,0 +1,3 @@
+@extends('layouts.app')
+@section('title','Free Student Access — KONEKTA')
+@section('content')<div class="container"><h1>Free for every student.</h1><div class="grid g2"><div class="ticket yellow"><span class="tab">Free Student Access</span><h3>What you can do</h3><p>✓ Create an account<br>✓ Post academic help requests<br>✓ Respond to students<br>✓ Browse shared materials<br>✓ Upload resources<br>✓ Receive appreciation</p><a class="btn small" href="{{ route('register') }}">Create Account</a></div><div class="ticket"><span class="tab">Community</span><h3>Participation</h3><p>KONEKTA is a student collaboration space. No subscriptions, no checkout, no rankings.</p></div></div></div>@endsection

@@ -1,0 +1,3 @@
+@extends('layouts.app')
+@section('title','Style Guide — KONEKTA')
+@section('content')<div class="container"><h1>Style guide</h1><div class="grid g4"><div style="background:#1F5FE0;color:#fff;padding:20px;border-radius:16px">Electric Blue</div><div style="background:#F5F23A;color:#1F5FE0;padding:20px;border-radius:16px">Acid Yellow</div><div style="background:#7BE03A;color:#063;padding:20px;border-radius:16px">Lime</div><div style="background:#FFD93B;color:#1F5FE0;padding:20px;border-radius:16px">Sunshine</div></div><h2 style="margin-top:32px">Components</h2><button class="btn">Primary</button> <button class="btn yellow">Secondary</button></div>@endsection
