@@ -1,39 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1F5FE0">
     <title>@yield('title','KONEKTA — Connect. Collaborate. Help Each Other.')</title>
+    <meta name="description" content="KONEKTA is a student peer-support and academic collaboration community.">
+    <link rel="icon" href="{{ asset('images/brand/logo-mark.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Unbounded:wght@800;900&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css','resources/js/app.js'])
+    @livewireStyles
+    @stack('head')
 </head>
 <body>
-<nav class="nav"><a class="logo" href="{{ route('home') }}">KONEK<b>TA</b></a>
-    <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" onclick="this.nextElementSibling.classList.toggle('open')">☰</button>
-    <div class="nav-links">
-        <a class="nav-link {{ request()->routeIs('home')?'on':'' }}" href="{{ route('home') }}">Home</a>
-        <a class="nav-link {{ request()->routeIs('how-it-works','about')?'on':'' }}" href="{{ route('how-it-works') }}">How It Works</a>
-        <a class="nav-link {{ request()->routeIs('requests.*')?'on':'' }}" href="{{ route('requests.index') }}">Help Community</a>
-        <a class="nav-link {{ request()->routeIs('resources.*')?'on':'' }}" href="{{ route('resources.index') }}">Resource Library</a>
-        <a class="nav-link {{ request()->routeIs('access')?'on':'' }}" href="{{ route('access') }}">Access</a>
-        @auth
-            <a class="nav-link {{ request()->routeIs('dashboard')?'on':'' }}" href="{{ route('dashboard') }}">Dashboard</a>
-        @else
-            <a class="nav-link" href="{{ route('login') }}">Login</a>
-            <a class="nav-link join" href="{{ route('register') }}">Join KONEKTA</a>
-        @endauth
+<div class="page-progress" id="page-progress" aria-hidden="true"></div>
+<div class="page-loader" id="page-loader" role="status" aria-label="Loading KONEKTA">
+    <div class="loader-inner"><img src="{{ asset('images/brand/logo-mark.svg') }}" alt="" class="loader-mark"><span>KONEKTA</span></div>
+</div>
+<header class="glass-header">
+    <div class="header-inner">
+        <a class="brand-link" href="{{ route('home') }}" aria-label="KONEKTA home"><x-logo variant="full" tone="dark" /></a>
+        <button class="icon-button menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-navigation"><span class="material-symbols-outlined">menu</span></button>
+        <nav class="primary-navigation" id="primary-navigation" aria-label="Primary navigation">
+            <a class="nav-link {{ request()->routeIs('home') ? 'is-active' : '' }}" href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Home</a>
+            <a class="nav-link {{ request()->routeIs('how-it-works','about') ? 'is-active' : '' }}" href="{{ route('how-it-works') }}" @if(request()->routeIs('how-it-works','about')) aria-current="page" @endif>How It Works</a>
+            <a class="nav-link {{ request()->routeIs('requests.*') ? 'is-active' : '' }}" href="{{ route('requests.index') }}" @if(request()->routeIs('requests.*')) aria-current="page" @endif>Help Community</a>
+            <a class="nav-link {{ request()->routeIs('resources.*') ? 'is-active' : '' }}" href="{{ route('resources.index') }}" @if(request()->routeIs('resources.*')) aria-current="page" @endif>Resource Library</a>
+            @auth
+                <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+            @endauth
+        </nav>
+        <div class="header-actions">
+            @auth
+                <a class="button button-accent header-cta" href="{{ route('requests.index') }}"><span>Ask for Help</span></a>
+                <div class="notification-wrap">
+                    <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel">
+                        <span class="material-symbols-outlined">notifications</span>
+                        @if(auth()->user()->unreadNotifications->count())<span class="notification-dot"></span>@endif
+                    </button>
+                    <div class="notification-panel" id="notification-panel">
+                        <div class="panel-heading"><b>Notifications</b><span>{{ auth()->user()->unreadNotifications->count() }} unread</span></div>
+                        @forelse(auth()->user()->notifications()->latest()->take(8)->get() as $notification)
+                            <p class="notification-item {{ $notification->read_at ? '' : 'is-unread' }}">{{ $notification->data['message'] ?? 'New update' }}</p>
+                        @empty
+                            <p class="notification-item">You're all caught up.</p>
+                        @endforelse
+                        <form method="POST" action="{{ route('notifications.readAll') }}">@csrf<button class="button button-soft button-small" type="submit">Mark all read</button></form>
+                    </div>
+                </div>
+                <a class="profile-chip" href="{{ route('profile.show',auth()->user()) }}" aria-label="Open profile">
+                    @if(auth()->user()->profile_picture)
+                        <img src="{{ asset('storage/'.auth()->user()->profile_picture) }}" alt="{{ auth()->user()->name }}">
+                    @else
+                        <span class="initials-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>
+                    @endif
+                    <span class="profile-copy"><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->course }} · {{ auth()->user()->year_level }}</small></span>
+                </a>
+                <form method="POST" action="{{ route('logout') }}" class="logout-form">@csrf<button class="icon-button" type="submit" aria-label="Log out"><span class="material-symbols-outlined">logout</span></button></form>
+            @else
+                <a class="button button-ghost" href="{{ route('login') }}">Login</a>
+                <a class="button button-accent" href="{{ route('register') }}">Join KONEKTA</a>
+            @endauth
+        </div>
     </div>
-    @auth
-    <div class="nav-actions">
-        <button class="notification-button" type="button" onclick="document.getElementById('notification-panel').classList.toggle('open')" aria-label="Notifications">🔔@if(auth()->user()->unreadNotifications->count())<i class="notification-dot"></i>@endif</button>
-        <a class="avatar" href="{{ route('profile.show',auth()->user()) }}" title="Profile">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</a>
+</header>
+<main id="main-content">
+    @if(session('success'))<div class="toast toast-success" role="status" aria-live="polite" data-toast><span class="material-symbols-outlined">check_circle</span><span>{{ session('success') }}</span><button type="button" class="toast-close" aria-label="Dismiss">close</button></div>@endif
+    @if($errors->any())<div class="toast toast-error" role="alert" aria-live="polite" data-toast><span class="material-symbols-outlined">error</span><span>Please review the highlighted fields.</span><button type="button" class="toast-close" aria-label="Dismiss">close</button></div>@endif
+    @yield('content') {{ $slot ?? '' }}
+</main>
+<footer class="site-footer">
+    <div class="footer-inner">
+        <a class="brand-link" href="{{ route('home') }}" aria-label="KONEKTA home"><x-logo variant="full" tone="light" /></a>
+        <p>Connect. Collaborate. Help Each Other.</p>
+        <nav aria-label="Footer navigation"><a href="{{ route('home') }}">Home</a><a href="{{ route('how-it-works') }}">How It Works</a><a href="{{ route('requests.index') }}">Help</a><a href="{{ route('resources.index') }}">Resources</a><a href="{{ route('contact') }}">Contact</a></nav>
+        <small>© {{ now()->year }} KONEKTA</small>
     </div>
-    <div class="notification-panel" id="notification-panel"><b>NOTIFICATIONS</b>
-        @forelse(auth()->user()->notifications()->latest()->take(8)->get() as $notification)
-            <p class="{{ $notification->read_at?'':'unread' }}">{{ $notification->data['message'] ?? 'New update' }}</p>
-        @empty <p>You're all caught up.</p> @endforelse
-        <form method="POST" action="{{ route('notifications.readAll') }}">@csrf<button class="btn small">Mark read</button></form>
-    </div>
-    @endauth
-</nav>
-<main>@if(session('success'))<div class="toast success">{{ session('success') }}</div>@endif @yield('content') {{ $slot ?? '' }}</main>
-<footer><a class="logo" href="{{ route('home') }}">KONEK<b>TA</b></a><p>Connect. Collaborate. Help Each Other.</p><div><a href="{{ route('home') }}">Home</a><a href="{{ route('how-it-works') }}">About</a><a href="{{ route('requests.index') }}">Help</a><a href="{{ route('resources.index') }}">Resources</a><a href="{{ route('contact') }}">Contact</a></div></footer>
-</body></html>
+</footer>
+@livewireScripts
+@stack('scripts')
+</body>
+</html>

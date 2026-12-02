@@ -1,36 +1,3 @@
-<x-layouts::auth :title="__('Confirm password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header
-            :title="__('Confirm password')"
-            :description="__('This is a secure area of the application. Please confirm your password before continuing.')"
-        />
-
-        <x-auth-session-status class="text-center" :status="session('status')" />
-
-        <x-passkey-verify
-            options-route="passkey.confirm-options"
-            submit-route="passkey.confirm"
-            :label="__('Confirm with passkey')"
-            :loading-label="__('Confirming...')"
-            :separator="__('Or confirm with password')"
-        />
-
-        <form method="POST" action="{{ route('password.confirm.store') }}" class="flex flex-col gap-6">
-            @csrf
-
-            <flux:input
-                name="password"
-                :label="__('Password')"
-                type="password"
-                required
-                autocomplete="current-password"
-                :placeholder="__('Password')"
-                viewable
-            />
-
-            <flux:button variant="primary" type="submit" class="w-full" data-test="confirm-password-button">
-                {{ __('Confirm') }}
-            </flux:button>
-        </form>
-    </div>
-</x-layouts::auth>
+@extends('layouts.app')
+@section('title','Confirm password — KONEKTA')
+@section('content')<div class="auth-shell"><div class="auth-form"><x-logo variant="full" tone="dark" /><span class="eyebrow" style="display:block;margin-top:32px">Secure area</span><h1 style="font-size:clamp(2rem,5vw,3.25rem)">Confirm password</h1><p>Please confirm your password before continuing.</p><form method="POST" action="{{ route('password.confirm.store') }}">@csrf<label>Password</label><input name="password" type="password" required autocomplete="current-password">@error('password')<div class="error">{{ $message }}</div>@enderror<button class="button" type="submit"><span class="button-label">Confirm</span></button></form></div><aside class="auth-visual gradient-grain film-grain" style="background-image:linear-gradient(rgba(10,31,85,.12),rgba(10,31,85,.12)),url('{{ asset('images/brand/gradient-grain-yellow-blue.webp') }}');background-size:cover;background-position:center"><div><x-logo variant="full" tone="light" /><h2>Your account, safely protected.</h2></div></aside></div>@endsection

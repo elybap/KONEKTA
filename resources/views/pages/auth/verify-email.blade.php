@@ -1,29 +1,3 @@
-<x-layouts::auth :title="__('Email verification')">
-    <div class="mt-4 flex flex-col gap-6">
-        <flux:text class="text-center">
-            {{ __('Please verify your email address by clicking on the link we just emailed to you.') }}
-        </flux:text>
-
-        @if (session('status') == 'verification-link-sent')
-            <flux:text class="text-center font-medium !dark:text-green-400 !text-green-600">
-                {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-            </flux:text>
-        @endif
-
-        <div class="flex flex-col items-center justify-between space-y-3">
-            <form method="POST" action="{{ route('verification.send') }}">
-                @csrf
-                <flux:button type="submit" variant="primary" class="w-full">
-                    {{ __('Resend verification email') }}
-                </flux:button>
-            </form>
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button">
-                    {{ __('Log out') }}
-                </flux:button>
-            </form>
-        </div>
-    </div>
-</x-layouts::auth>
+@extends('layouts.app')
+@section('title','Verify email — KONEKTA')
+@section('content')<div class="auth-shell"><div class="auth-form"><x-logo variant="full" tone="dark" /><span class="eyebrow" style="display:block;margin-top:32px">Email verification</span><h1 style="font-size:clamp(2rem,5vw,3.25rem)">Check your inbox</h1><p>Please verify your email address using the link we sent you.</p>@if(session('status')==='verification-link-sent')<p class="lab">A new verification link was sent.</p>@endif<div style="display:flex;gap:12px;flex-wrap:wrap"><form method="POST" action="{{ route('verification.send') }}">@csrf<button class="button" type="submit"><span class="button-label">Resend verification email</span></button></form><form method="POST" action="{{ route('logout') }}">@csrf<button class="button button-ghost" type="submit"><span class="button-label">Log out</span></button></form></div></div><aside class="auth-visual gradient-grain film-grain" style="background-image:linear-gradient(rgba(10,31,85,.12),rgba(10,31,85,.12)),url('{{ asset('images/brand/gradient-grain-yellow-blue.webp') }}');background-size:cover;background-position:center"><div><x-logo variant="full" tone="light" /><h2>One small step before you connect.</h2></div></aside></div>@endsection

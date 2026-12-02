@@ -1,31 +1,3 @@
-<x-layouts::auth :title="__('Forgot password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Forgot password')" :description="__('Enter your email to receive a password reset link')" />
-
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
-
-        <form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-6">
-            @csrf
-
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                :label="__('Email address')"
-                type="email"
-                required
-                autofocus
-                placeholder="email@example.com"
-            />
-
-            <flux:button variant="primary" type="submit" class="w-full" data-test="email-password-reset-link-button">
-                {{ __('Email password reset link') }}
-            </flux:button>
-        </form>
-
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-400">
-            <span>{{ __('Or, return to') }}</span>
-            <flux:link :href="route('login')" wire:navigate>{{ __('log in') }}</flux:link>
-        </div>
-    </div>
-</x-layouts::auth>
+@extends('layouts.app')
+@section('title','Forgot password — KONEKTA')
+@section('content')<div class="auth-shell"><div class="auth-form"><x-logo variant="full" tone="dark" /><span class="eyebrow" style="display:block;margin-top:32px">Password reset</span><h1 style="font-size:clamp(2rem,5vw,3.25rem)">Forgot password?</h1><p>Enter your email to receive a password reset link.</p><form method="POST" action="{{ route('password.email') }}">@csrf<label>Email address</label><input type="email" name="email" value="{{ old('email') }}" required autocomplete="email">@error('email')<div class="error">{{ $message }}</div>@enderror<button class="button" type="submit"><span class="button-label">Email reset link</span></button></form><p><a class="lab" href="{{ route('login') }}">Back to login</a></p></div><aside class="auth-visual gradient-grain film-grain" style="background-image:linear-gradient(rgba(10,31,85,.12),rgba(10,31,85,.12)),url('{{ asset('images/brand/gradient-grain-yellow-blue.webp') }}');background-size:cover;background-position:center"><div><x-logo variant="full" tone="light" /><h2>We’ll help you reconnect.</h2></div></aside></div>@endsection
