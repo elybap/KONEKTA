@@ -7,10 +7,13 @@ use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Contracts\LoginResponse;
 use Livewire\Livewire;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -49,8 +52,21 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
+        $this->app->instance(LoginResponse::class, new class implements LoginResponse {
+            public function toResponse($request) {
+                $target = $request->user()?->isAdmin() ? 'admin.dashboard' : 'dashboard';
+                return redirect()->intended(route($target));
+            }
+        });
+
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::authenticateUsing(function (Request $request) {
+            $user = User::where('email', $request->input(Fortify::username()))->first();
+            if (!$user || !Hash::check($request->input('password'), $user->password)) return null;
+            if (!$user->is_active) throw \Illuminate\Validation\ValidationException::withMessages(['email' => 'This account is inactive. Please contact an administrator.']);
+            return $user;
+        });
     }
 
     /**

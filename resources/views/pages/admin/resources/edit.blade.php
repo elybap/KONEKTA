@@ -1,0 +1,5 @@
+@extends('layouts.app')
+@section('title','Edit Resource — Admin')
+@section('content')
+<div class="container"><div class="card form-card"><a class="lab" href="{{ route('admin.resources.index') }}">← Resources</a><h1>Edit resource</h1><form method="POST" action="{{ route('admin.resources.update',$resource) }}">@csrf @method('PUT')<label>Title</label><input name="title" value="{{ old('title',$resource->title) }}" required><label>Description</label><textarea name="description">{{ old('description',$resource->description) }}</textarea><label>Category</label><select name="category">@foreach(['Notes','Reviewers','Presentations','Study Guides','Practice Activities','Other Materials'] as $category)<option @selected(old('category',$resource->category)===$category)>{{ $category }}</option>@endforeach</select>@foreach(['title','description','category'] as $field)@error($field)<div class="error">{{ $message }}</div>@enderror@endforeach<button class="button" type="submit"><span class="button-label">Save resource</span></button></form></div></div>
+@endsection

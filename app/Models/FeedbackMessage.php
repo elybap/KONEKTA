@@ -9,5 +9,6 @@ class FeedbackMessage extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'email', 'subject', 'message'];
+    protected $fillable = ['name', 'email', 'subject', 'message', 'read_at'];
+    protected function casts(): array { return ['read_at'=>'datetime']; }
 }

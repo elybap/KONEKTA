@@ -27,7 +27,13 @@ class HelpRequestController extends Controller
     public function store(StoreHelpRequestRequest $request)
     {
         $data=$request->validated();
-        if ($request->hasFile('attachment')) $data['attachment']=$request->file('attachment')->store('request-attachments','public');
+        if ($request->hasFile('attachment')) {
+            $file=$request->file('attachment');
+            $data['attachment']=$file->store('request-attachments','private');
+            $data['attachment_original_name']=$file->getClientOriginalName();
+            $data['attachment_mime']=$file->getMimeType();
+            $data['attachment_size']=$file->getSize();
+        }
         $data['user_id']=$request->user()->id;
         $item=HelpRequest::create($data);
         return redirect()->route('requests.show',$item)->with('success','Your help request was posted.');
@@ -43,15 +49,56 @@ class HelpRequestController extends Controller
     public function update(UpdateHelpRequestRequest $request, HelpRequest $helpRequest)
     {
         $data=$request->validated();
-        if ($request->hasFile('attachment')) $data['attachment']=$request->file('attachment')->store('request-attachments','public');
+        if ($request->hasFile('attachment')) {
+            $file=$request->file('attachment');
+            if ($helpRequest->attachment) Storage::disk('private')->delete($helpRequest->attachment);
+            $data['attachment']=$file->store('request-attachments','private');
+            $data['attachment_original_name']=$file->getClientOriginalName();
+            $data['attachment_mime']=$file->getMimeType();
+            $data['attachment_size']=$file->getSize();
+        }
         $helpRequest->update($data);
         return back()->with('success','Help request updated.');
     }
 
     public function destroy(HelpRequest $helpRequest)
     {
-        Gate::authorize('delete',$helpRequest); Storage::disk('public')->delete($helpRequest->attachment); $helpRequest->delete();
+        Gate::authorize('delete',$helpRequest); if ($helpRequest->attachment) Storage::disk('private')->delete($helpRequest->attachment); $helpRequest->delete();
         return redirect()->route('requests.index')->with('success','Help request deleted.');
+    }
+
+    public function previewAttachment(HelpRequest $helpRequest)
+    {
+        Gate::authorize('view',$helpRequest);
+        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) {
+            \Illuminate\Support\Facades\Log::warning('Missing help request attachment', ['help_request_id'=>$helpRequest->id]);
+            abort(404, 'This attachment is no longer available.');
+        }
+        $mime=$helpRequest->attachment_mime ?: 'application/octet-stream';
+        $name=$helpRequest->attachment_original_name ?: 'attachment';
+        $safe=['application/pdf','image/png','image/jpeg','text/plain'];
+        if (!in_array($mime,$safe,true)) return view('pages.previews.file',['kind'=>'unsupported','resource'=>$helpRequest,'title'=>$helpRequest->title,'downloadRoute'=>'requests.attachments.download']);
+        if ($mime==='text/plain') return view('pages.previews.file',['kind'=>'text','resource'=>$helpRequest,'title'=>$helpRequest->title,'downloadRoute'=>'requests.attachments.download','content'=>Storage::disk('private')->get($helpRequest->attachment)]);
+        return view('pages.previews.file',['kind'=>in_array($mime,['image/png','image/jpeg'])?'image':'pdf','resource'=>$helpRequest,'title'=>$helpRequest->title,'downloadRoute'=>'requests.attachments.download','previewUrl'=>route('requests.attachments.preview.inline',$helpRequest)]);
+    }
+
+    public function previewAttachmentInline(HelpRequest $helpRequest)
+    {
+        Gate::authorize('view',$helpRequest);
+        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) abort(404);
+        $mime=$helpRequest->attachment_mime ?: 'application/octet-stream';
+        if (!in_array($mime,['application/pdf','image/png','image/jpeg'],true)) abort(404);
+        $stream=Storage::disk('private')->readStream($helpRequest->attachment);
+        $headers=['Content-Type'=>$mime,'Content-Disposition'=>'inline; filename="'.str_replace(['"','\\'],['',''],basename($helpRequest->attachment_original_name ?: 'attachment')).'"','X-Content-Type-Options'=>'nosniff'];
+        if ($mime==='application/pdf') $headers['Content-Security-Policy']='sandbox';
+        return response()->stream(fn()=>fpassthru($stream),200,$headers);
+    }
+
+    public function downloadAttachment(HelpRequest $helpRequest)
+    {
+        Gate::authorize('view',$helpRequest);
+        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) { \Illuminate\Support\Facades\Log::warning('Missing help request attachment for download',['help_request_id'=>$helpRequest->id]); abort(404,'This attachment is no longer available.'); }
+        return Storage::disk('private')->download($helpRequest->attachment,$helpRequest->attachment_original_name ?: 'attachment',['X-Content-Type-Options'=>'nosniff']);
     }
 
     public function respond(StoreHelpResponseRequest $request, HelpRequest $helpRequest)

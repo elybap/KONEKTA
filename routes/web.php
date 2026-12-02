@@ -6,6 +6,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\HelpRequestController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\HelpRequestController as AdminHelpRequestController;
+use App\Http\Controllers\Admin\HelpResponseController as AdminHelpResponseController;
+use App\Http\Controllers\Admin\AcademicResourceController as AdminAcademicResourceController;
+use App\Http\Controllers\Admin\AppreciationController as AdminAppreciationController;
+use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackController;
 use App\Models\Appreciation;
 use App\Models\HelpRequest;
 use App\Models\AcademicResource;
@@ -28,11 +35,16 @@ Route::view('/style-guide', 'pages.style')->name('style-guide');
 Route::get('/requests', [HelpRequestController::class,'index'])->name('requests.index');
 Route::get('/requests/{helpRequest}', [HelpRequestController::class,'show'])->name('requests.show');
 Route::get('/resources', [AcademicResourceController::class,'index'])->name('resources.index');
+Route::get('/resources/{resource}/preview', [AcademicResourceController::class,'preview'])->middleware('auth')->name('resources.preview');
+Route::get('/resources/{resource}/preview-inline', [AcademicResourceController::class,'previewInline'])->middleware('auth')->name('resources.preview.inline');
 Route::get('/students/{user}', [ProfileController::class,'show'])->name('profile.show');
 
 Route::middleware(['auth','verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/requests', [HelpRequestController::class,'store'])->middleware('throttle:uploads')->name('requests.store');
+    Route::get('/requests/{helpRequest}/attachment/preview', [HelpRequestController::class,'previewAttachment'])->name('requests.attachments.preview');
+    Route::get('/requests/{helpRequest}/attachment/preview-inline', [HelpRequestController::class,'previewAttachmentInline'])->name('requests.attachments.preview.inline');
+    Route::get('/requests/{helpRequest}/attachment/download', [HelpRequestController::class,'downloadAttachment'])->name('requests.attachments.download');
     Route::put('/requests/{helpRequest}', [HelpRequestController::class,'update'])->name('requests.update');
     Route::delete('/requests/{helpRequest}', [HelpRequestController::class,'destroy'])->name('requests.destroy');
     Route::post('/requests/{helpRequest}/respond', [HelpRequestController::class,'respond'])->name('requests.respond');
@@ -51,5 +63,30 @@ Route::middleware(['auth','verified'])->group(function () {
 });
 
 Route::post('/contact', [FeedbackController::class,'store'])->middleware('throttle:feedback')->name('contact.store');
+
+Route::prefix('admin')->name('admin.')->middleware(['auth','verified','admin'])->group(function () {
+    Route::get('/', [AdminController::class,'dashboard'])->name('dashboard');
+    Route::get('/users', [AdminUserController::class,'index'])->name('users.index');
+    Route::get('/users/{user}/edit', [AdminUserController::class,'edit'])->name('users.edit');
+    Route::put('/users/{user}', [AdminUserController::class,'update'])->name('users.update');
+    Route::delete('/users/{user}', [AdminUserController::class,'destroy'])->name('users.destroy');
+    Route::get('/help-requests', [AdminHelpRequestController::class,'index'])->name('help-requests.index');
+    Route::get('/help-requests/{helpRequest}/edit', [AdminHelpRequestController::class,'edit'])->name('help-requests.edit');
+    Route::put('/help-requests/{helpRequest}', [AdminHelpRequestController::class,'update'])->name('help-requests.update');
+    Route::delete('/help-requests/{helpRequest}', [AdminHelpRequestController::class,'destroy'])->name('help-requests.destroy');
+    Route::get('/responses', [AdminHelpResponseController::class,'index'])->name('responses.index');
+    Route::get('/responses/{response}/edit', [AdminHelpResponseController::class,'edit'])->name('responses.edit');
+    Route::put('/responses/{response}', [AdminHelpResponseController::class,'update'])->name('responses.update');
+    Route::delete('/responses/{response}', [AdminHelpResponseController::class,'destroy'])->name('responses.destroy');
+    Route::get('/resources', [AdminAcademicResourceController::class,'index'])->name('resources.index');
+    Route::get('/resources/{resource}/edit', [AdminAcademicResourceController::class,'edit'])->name('resources.edit');
+    Route::put('/resources/{resource}', [AdminAcademicResourceController::class,'update'])->name('resources.update');
+    Route::delete('/resources/{resource}', [AdminAcademicResourceController::class,'destroy'])->name('resources.destroy');
+    Route::get('/appreciations', [AdminAppreciationController::class,'index'])->name('appreciations.index');
+    Route::delete('/appreciations/{appreciation}', [AdminAppreciationController::class,'destroy'])->name('appreciations.destroy');
+    Route::get('/feedback', [AdminFeedbackController::class,'index'])->name('feedback.index');
+    Route::patch('/feedback/{feedback}/toggle', [AdminFeedbackController::class,'toggle'])->name('feedback.toggle');
+    Route::delete('/feedback/{feedback}', [AdminFeedbackController::class,'destroy'])->name('feedback.destroy');
+});
 
 require __DIR__.'/settings.php';

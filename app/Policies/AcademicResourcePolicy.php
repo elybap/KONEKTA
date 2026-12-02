@@ -14,8 +14,8 @@ class AcademicResourcePolicy
     public function viewAny(User $user): bool { return true; }
     public function view(User $user, AcademicResource $academicResource): bool { return true; }
     public function create(User $user): bool { return true; }
-    public function update(User $user, AcademicResource $academicResource): bool { return $user->id === $academicResource->user_id; }
-    public function delete(User $user, AcademicResource $academicResource): bool { return $user->id === $academicResource->user_id; }
+    public function update(User $user, AcademicResource $academicResource): bool { return $user->isAdmin() || $user->id === $academicResource->user_id; }
+    public function delete(User $user, AcademicResource $academicResource): bool { return $user->isAdmin() || $user->id === $academicResource->user_id; }
 
     /**
      * Determine whether the user can restore the model.

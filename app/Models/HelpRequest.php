@@ -9,7 +9,7 @@ class HelpRequest extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'title', 'subject', 'description', 'status', 'attachment'];
+    protected $fillable = ['user_id', 'title', 'subject', 'description', 'status', 'attachment', 'attachment_original_name', 'attachment_mime', 'attachment_size'];
 
     public function user() { return $this->belongsTo(User::class); }
     public function responses() { return $this->hasMany(HelpResponse::class); }

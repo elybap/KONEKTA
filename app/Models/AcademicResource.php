@@ -12,4 +12,11 @@ class AcademicResource extends Model
     protected $fillable = ['user_id', 'title', 'description', 'category', 'file_path', 'original_file_name', 'mime_type', 'file_size'];
 
     public function user() { return $this->belongsTo(User::class); }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (AcademicResource $resource) {
+            \Illuminate\Support\Facades\Storage::disk('private')->delete($resource->file_path);
+        });
+    }
 }

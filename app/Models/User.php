@@ -45,6 +45,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -53,6 +54,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function academicResources() { return $this->hasMany(AcademicResource::class); }
     public function sentAppreciations() { return $this->hasMany(Appreciation::class, 'sender_id'); }
     public function receivedAppreciations() { return $this->hasMany(Appreciation::class, 'recipient_id'); }
+    public function isAdmin(): bool { return $this->role === 'admin'; }
 
     /**
      * Get the user's initials

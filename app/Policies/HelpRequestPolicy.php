@@ -14,8 +14,8 @@ class HelpRequestPolicy
     public function viewAny(User $user): bool { return true; }
     public function view(User $user, HelpRequest $helpRequest): bool { return true; }
     public function create(User $user): bool { return true; }
-    public function update(User $user, HelpRequest $helpRequest): bool { return $user->id === $helpRequest->user_id; }
-    public function delete(User $user, HelpRequest $helpRequest): bool { return $user->id === $helpRequest->user_id; }
+    public function update(User $user, HelpRequest $helpRequest): bool { return $user->isAdmin() || $user->id === $helpRequest->user_id; }
+    public function delete(User $user, HelpRequest $helpRequest): bool { return $user->isAdmin() || $user->id === $helpRequest->user_id; }
 
     /**
      * Determine whether the user can restore the model.
