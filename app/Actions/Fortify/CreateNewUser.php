@@ -5,6 +5,7 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -32,14 +33,16 @@ class CreateNewUser implements CreatesNewUsers
         $picture = isset($input['profile_picture']) && $input['profile_picture'] instanceof \Illuminate\Http\UploadedFile
             ? $input['profile_picture']->store('avatars','public') : null;
 
-        return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
-            'course' => $input['course'] ?? null,
-            'year_level' => $input['year_level'] ?? null,
-            'section' => $input['section'] ?? null,
-            'profile_picture' => $picture,
-        ]);
+        return DB::transaction(function () use ($input, $picture) {
+            return User::create([
+                'name' => $input['name'],
+                'email' => $input['email'],
+                'password' => $input['password'],
+                'course' => $input['course'] ?? null,
+                'year_level' => $input['year_level'] ?? null,
+                'section' => $input['section'] ?? null,
+                'profile_picture' => $picture,
+            ]);
+        });
     }
 }

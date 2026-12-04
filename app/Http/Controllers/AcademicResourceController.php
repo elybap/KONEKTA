@@ -27,7 +27,10 @@ class AcademicResourceController extends Controller
     public function previewInline(AcademicResource $resource)
     {
         Gate::authorize('view',$resource);
-        if (!Storage::disk('private')->exists($resource->file_path)) abort(404, 'This file is no longer available.');
+        if (!Storage::disk('private')->exists($resource->file_path)) {
+            \Illuminate\Support\Facades\Log::warning('Missing academic resource file for preview', ['resource_id'=>$resource->id]);
+            return view('pages.previews.unavailable', ['title'=>$resource->title,'backUrl'=>route('resources.index')]);
+        }
         $mime=$resource->mime_type;
         if (!in_array($mime,['application/pdf','image/png','image/jpeg'],true)) abort(404);
         $stream=Storage::disk('private')->readStream($resource->file_path);
@@ -41,7 +44,7 @@ class AcademicResourceController extends Controller
         Gate::authorize('view',$resource);
         if (!Storage::disk('private')->exists($resource->file_path)) {
             \Illuminate\Support\Facades\Log::warning('Missing academic resource file', ['resource_id'=>$resource->id]);
-            abort(404, 'This file is no longer available.');
+            return view('pages.previews.unavailable', ['title'=>$resource->title,'backUrl'=>route('resources.index')]);
         }
         $safe=['application/pdf','image/png','image/jpeg','text/plain'];
         $mime=$resource->mime_type;
@@ -61,7 +64,7 @@ class AcademicResourceController extends Controller
         Gate::authorize('view',$resource);
         if (!Storage::disk('private')->exists($resource->file_path)) {
             \Illuminate\Support\Facades\Log::warning('Missing academic resource file for download', ['resource_id'=>$resource->id]);
-            abort(404, 'This file is no longer available.');
+            return view('pages.previews.unavailable', ['title'=>$resource->title,'backUrl'=>route('resources.index')]);
         }
         return Storage::disk('private')->download($resource->file_path,$resource->original_file_name,['X-Content-Type-Options'=>'nosniff']);
     }

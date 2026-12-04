@@ -29,6 +29,14 @@ class UserController extends Controller
         return redirect()->route('admin.users.index')->with('success','User updated.');
     }
 
+    public function markEmailVerified(User $user)
+    {
+        $admin=request()->user();
+        $user->forceFill(['email_verified_at'=>now()])->save();
+        AdminAuditLog::create(['admin_id'=>$admin->id,'action'=>'mark_email_verified','subject_type'=>$user::class,'subject_id'=>$user->id,'meta'=>['email'=>$user->email],'created_at'=>now()]);
+        return back()->with('success','Email marked as verified.');
+    }
+
     public function destroy(User $user)
     {
         $admin=request()->user();

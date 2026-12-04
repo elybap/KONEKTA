@@ -56,6 +56,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function receivedAppreciations() { return $this->hasMany(Appreciation::class, 'recipient_id'); }
     public function isAdmin(): bool { return $this->role === 'admin'; }
 
+    public function sendEmailVerificationNotification(): void
+    {
+        try {
+            $this->notify(new \App\Notifications\QueuedVerifyEmail);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+    }
+
     /**
      * Get the user's initials
      */

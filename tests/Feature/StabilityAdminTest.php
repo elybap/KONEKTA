@@ -83,7 +83,7 @@ class StabilityAdminTest extends TestCase
         $this->actingAs($owner)->get(route('resources.download',$resource))->assertOk();
 
         $resource->update(['file_path'=>'missing.pdf','mime_type'=>'application/pdf','original_file_name'=>'missing.pdf']);
-        $this->actingAs($owner)->get(route('resources.preview',$resource))->assertNotFound();
+        $this->actingAs($owner)->get(route('resources.preview',$resource))->assertOk()->assertSee('File unavailable');
 
         $unsafe=AcademicResource::create(['user_id'=>$owner->id,'title'=>'Unsafe','description'=>'HTML','category'=>'Other Materials','file_path'=>'academic-resources/unsafe.bin','original_file_name'=>'unsafe.bin','mime_type'=>'application/octet-stream','file_size'=>4]);
         Storage::disk('private')->put($unsafe->file_path,'test');

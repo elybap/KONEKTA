@@ -64,11 +64,12 @@ Route::middleware(['auth','verified'])->group(function () {
 
 Route::post('/contact', [FeedbackController::class,'store'])->middleware('throttle:feedback')->name('contact.store');
 
-Route::prefix('admin')->name('admin.')->middleware(['auth','verified','admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth','admin'])->group(function () {
     Route::get('/', [AdminController::class,'dashboard'])->name('dashboard');
     Route::get('/users', [AdminUserController::class,'index'])->name('users.index');
     Route::get('/users/{user}/edit', [AdminUserController::class,'edit'])->name('users.edit');
     Route::put('/users/{user}', [AdminUserController::class,'update'])->name('users.update');
+    Route::patch('/users/{user}/verify-email', [AdminUserController::class,'markEmailVerified'])->name('users.verify-email');
     Route::delete('/users/{user}', [AdminUserController::class,'destroy'])->name('users.destroy');
     Route::get('/help-requests', [AdminHelpRequestController::class,'index'])->name('help-requests.index');
     Route::get('/help-requests/{helpRequest}/edit', [AdminHelpRequestController::class,'edit'])->name('help-requests.edit');

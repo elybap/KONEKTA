@@ -72,7 +72,7 @@ class HelpRequestController extends Controller
         Gate::authorize('view',$helpRequest);
         if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) {
             \Illuminate\Support\Facades\Log::warning('Missing help request attachment', ['help_request_id'=>$helpRequest->id]);
-            abort(404, 'This attachment is no longer available.');
+            return view('pages.previews.unavailable', ['title'=>$helpRequest->title,'backUrl'=>route('requests.show',$helpRequest)]);
         }
         $mime=$helpRequest->attachment_mime ?: 'application/octet-stream';
         $name=$helpRequest->attachment_original_name ?: 'attachment';
@@ -85,7 +85,7 @@ class HelpRequestController extends Controller
     public function previewAttachmentInline(HelpRequest $helpRequest)
     {
         Gate::authorize('view',$helpRequest);
-        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) abort(404);
+        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) return view('pages.previews.unavailable', ['title'=>$helpRequest->title,'backUrl'=>route('requests.show',$helpRequest)]);
         $mime=$helpRequest->attachment_mime ?: 'application/octet-stream';
         if (!in_array($mime,['application/pdf','image/png','image/jpeg'],true)) abort(404);
         $stream=Storage::disk('private')->readStream($helpRequest->attachment);
@@ -97,7 +97,7 @@ class HelpRequestController extends Controller
     public function downloadAttachment(HelpRequest $helpRequest)
     {
         Gate::authorize('view',$helpRequest);
-        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) { \Illuminate\Support\Facades\Log::warning('Missing help request attachment for download',['help_request_id'=>$helpRequest->id]); abort(404,'This attachment is no longer available.'); }
+        if (!$helpRequest->attachment || !Storage::disk('private')->exists($helpRequest->attachment)) { \Illuminate\Support\Facades\Log::warning('Missing help request attachment for download',['help_request_id'=>$helpRequest->id]); return view('pages.previews.unavailable', ['title'=>$helpRequest->title,'backUrl'=>route('requests.show',$helpRequest)]); }
         return Storage::disk('private')->download($helpRequest->attachment,$helpRequest->attachment_original_name ?: 'attachment',['X-Content-Type-Options'=>'nosniff']);
     }
 

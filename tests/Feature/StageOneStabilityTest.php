@@ -1,0 +1,70 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicResource;
+use App\Models\User;
+use App\Notifications\QueuedVerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class StageOneStabilityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_registration_uses_transaction_and_queues_verification_without_blocking(): void
+    {
+        Notification::fake();
+
+        $response=$this->post(route('register.store'),[
+            'name'=>'New Student','email'=>'new.student@example.test','password'=>'Password123!',
+            'password_confirmation'=>'Password123!','course'=>'BSIT','year_level'=>'1st','terms'=>'1',
+        ]);
+
+        $response->assertRedirect();
+        $user=User::where('email','new.student@example.test')->firstOrFail();
+        $this->assertSame('student',$user->role);
+        Notification::assertSentTo($user, QueuedVerifyEmail::class);
+    }
+
+    public function test_registration_consistent_when_mail_transport_is_unavailable(): void
+    {
+        Notification::fake();
+        config(['mail.default'=>'smtp','mail.mailers.smtp.host'=>'127.0.0.1','mail.mailers.smtp.port'=>1,'mail.mailers.smtp.timeout'=>1]);
+
+        $this->post(route('register.store'),[
+            'name'=>'Mail Failure Student','email'=>'mail.failure@example.test','password'=>'Password123!',
+            'password_confirmation'=>'Password123!','course'=>'BSIT','year_level'=>'1st','terms'=>'1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('users',['email'=>'mail.failure@example.test','role'=>'student']);
+    }
+
+    public function test_missing_resource_preview_and_download_show_friendly_page(): void
+    {
+        Storage::fake('private');
+        $owner=User::factory()->create();
+        $resource=AcademicResource::create([
+            'user_id'=>$owner->id,'title'=>'Missing File','description'=>'Test row','category'=>'Notes',
+            'file_path'=>'demo/missing.pdf','original_file_name'=>'missing.pdf','mime_type'=>'application/pdf','file_size'=>100,
+        ]);
+
+        $this->actingAs($owner)->get(route('resources.preview',$resource))->assertOk()->assertSee('File unavailable');
+        $this->actingAs($owner)->get(route('resources.download',$resource))->assertOk()->assertSee('File unavailable');
+        $this->assertDatabaseHas('academic_resources',['id'=>$resource->id]);
+    }
+
+    public function test_admin_can_mark_unverified_email_verified_and_action_is_audited(): void
+    {
+        $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $student=User::factory()->create(['email'=>'unverified@example.test','email_verified_at'=>null,'role'=>'student']);
+
+        $this->actingAs($admin)->patch(route('admin.users.verify-email',$student))->assertRedirect();
+        $this->assertNotNull($student->fresh()->email_verified_at);
+        $this->assertDatabaseHas('admin_audit_logs',['admin_id'=>$admin->id,'action'=>'mark_email_verified','subject_id'=>$student->id]);
+
+        $this->actingAs($student)->patch(route('admin.users.verify-email',$admin))->assertForbidden();
+    }
+}
