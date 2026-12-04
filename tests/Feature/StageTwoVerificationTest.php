@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Http\Request;
 use Tests\TestCase;
@@ -27,6 +29,7 @@ class StageTwoVerificationTest extends TestCase
 
         $this->assertSame('Verify your KONEKTA account', $message->subject);
         $this->assertSame('KONEKTA', $message->from[1]);
+        $this->assertSame('seitichia@gmail.com', $message->from[0]);
         $this->assertSame('emails.verify-account', $message->view['html']);
         $this->assertSame('emails.verify-account-text', $message->view['text']);
         $this->assertSame(60, $message->viewData['expiresMinutes']);
@@ -126,5 +129,30 @@ class StageTwoVerificationTest extends TestCase
         $this->assertStringContainsString('Host: 127.0.0.1', $output);
         $this->assertStringContainsString('Port: 1025', $output);
         Mail::assertSent(KonektaMailTestMessage::class, fn ($mail) => $mail->hasTo('qa@example.test'));
+    }
+
+    public function test_mail_test_command_reports_nodemailer_health_mode_and_message_id(): void
+    {
+        config([
+            'mail.default' => 'nodemailer',
+            'mail.mailers.nodemailer.service_url' => 'http://127.0.0.1:3001',
+            'mail.mailers.nodemailer.token' => 'test-command-token-not-a-real-secret',
+        ]);
+        Http::fake([
+            'http://127.0.0.1:3001/health' => Http::response(['ok' => true, 'smtp' => true, 'mode' => 'Mailpit'], 200),
+            'http://127.0.0.1:3001/send' => Http::response(['ok' => true, 'messageId' => 'mail-test-message-id'], 200),
+        ]);
+
+        $this->assertSame(0, Artisan::call('konekta:mail-test', ['email' => 'qa@example.test']));
+        $output = Artisan::output();
+
+        $this->assertStringContainsString('Mailer: nodemailer', $output);
+        $this->assertStringContainsString('Node service reachable: yes', $output);
+        $this->assertStringContainsString('SMTP mode: Mailpit', $output);
+        $this->assertStringContainsString('SMTP ready: yes', $output);
+        $this->assertStringContainsString('Message ID: mail-test-message-id', $output);
+        $this->assertStringContainsString('http://localhost:8025', $output);
+        Http::assertSent(fn (HttpClientRequest $request) => str_ends_with($request->url(), '/send')
+            && $request->hasHeader('Authorization', 'Bearer test-command-token-not-a-real-secret'));
     }
 }

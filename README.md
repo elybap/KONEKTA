@@ -69,7 +69,7 @@ Laravel renders each notification and mailable. Its `nodemailer` mailer posts th
    MAIL_SERVICE_URL=http://127.0.0.1:3001
    MAIL_SERVICE_TOKEN=the-same-private-token
    MAIL_FROM_NAME="KONEKTA"
-   MAIL_FROM_ADDRESS=hello@example.com
+   MAIL_FROM_ADDRESS=seitichia@gmail.com
    ```
 
    Use your actual sender address for Gmail. Never put the generated token or SMTP password in `.env.example`.
@@ -78,7 +78,7 @@ Laravel renders each notification and mailable. Its `nodemailer` mailer posts th
 
 **Mailpit (local, recommended for development):** In `mail-service/.env`, use `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_SECURE=false`, and leave `SMTP_USER` and `SMTP_PASS` empty. Captured messages do not reach real inboxes. View them at [http://localhost:8025](http://localhost:8025).
 
-**Gmail SMTP:** In `mail-service/.env`, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` to your Gmail address, and `SMTP_PASS` to a Gmail App Password. App Passwords require 2-step verification. The `MAIL_FROM_ADDRESS` in the root `.env` must match `SMTP_USER` because Gmail rewrites other sender addresses. If port 587 is blocked by a firewall, use port `465` and `SMTP_SECURE=true`.
+**Gmail SMTP:** In `mail-service/.env`, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER=seitichia@gmail.com`, and `SMTP_PASS` to a Gmail App Password. App Passwords require 2-step verification. The `MAIL_FROM_ADDRESS` in the root `.env` is `seitichia@gmail.com` and must match `SMTP_USER` because Gmail rewrites other sender addresses. If port 587 is blocked by a firewall, use port `465` and `SMTP_SECURE=true`.
 
 ### Start and test
 
