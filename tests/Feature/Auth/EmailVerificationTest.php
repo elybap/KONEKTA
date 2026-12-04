@@ -56,7 +56,8 @@ class EmailVerificationTest extends TestCase
         Event::assertDispatched(Verified::class);
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+        $response->assertRedirect(route('home'))
+            ->assertSessionHas('success', 'Your email is verified. Welcome to KONEKTA!');
     }
 
     public function test_email_is_not_verified_with_invalid_hash(): void
@@ -69,7 +70,9 @@ class EmailVerificationTest extends TestCase
             ['id' => $user->id, 'hash' => sha1('wrong-email')],
         );
 
-        $this->actingAs($user)->get($verificationUrl);
+        $this->actingAs($user)->get($verificationUrl)
+            ->assertOk()
+            ->assertSee('This link is not valid');
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
@@ -89,7 +92,8 @@ class EmailVerificationTest extends TestCase
         );
 
         $this->actingAs($user)->get($verificationUrl)
-            ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+            ->assertOk()
+            ->assertSee('Your email is verified');
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         Event::assertNotDispatched(Verified::class);

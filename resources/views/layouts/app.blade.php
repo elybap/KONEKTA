@@ -70,8 +70,17 @@
         </div>
     </div>
 </header>
+@auth
+    @if(!auth()->user()->hasVerifiedEmail())
+        <aside class="verification-banner" role="status">
+            <p><strong>Verify your email first</strong> to post, share resources, and send hearts.</p>
+            <form method="POST" action="{{ route('verification.send') }}">@csrf<button class="button button-small" type="submit"><span class="button-label">Resend verification</span></button></form>
+        </aside>
+    @endif
+@endauth
 <main id="main-content">
     @if(session('success'))<div class="toast toast-success" role="status" aria-live="polite" data-toast><span class="material-symbols-outlined">check_circle</span><span>{{ session('success') }}</span><button type="button" class="toast-close" aria-label="Dismiss">close</button></div>@endif
+    @if(session('email_verified_welcome') && !auth()->check())<div class="container" style="padding-top:12px;padding-bottom:0"><a class="button" href="{{ route('login') }}">Log in to KONEKTA</a></div>@endif
     @if($errors->any())<div class="toast toast-error" role="alert" aria-live="polite" data-toast><span class="material-symbols-outlined">error</span><span>Please review the highlighted fields.</span><button type="button" class="toast-close" aria-label="Dismiss">close</button></div>@endif
     @yield('content') {{ $slot ?? '' }}
 </main>

@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\KonektaMailTestMessage;
+use App\Models\User;
+use App\Notifications\QueuedVerifyEmail;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Http\Request;
+use Tests\TestCase;
+
+class StageTwoVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_verification_email_has_branded_content_and_a_temporary_signed_url(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $notification = new QueuedVerifyEmail();
+        $message = $notification->toMail($user);
+
+        $this->assertSame('Verify your KONEKTA account', $message->subject);
+        $this->assertSame('KONEKTA', $message->from[1]);
+        $this->assertSame('emails.verify-account', $message->view['html']);
+        $this->assertSame('emails.verify-account-text', $message->view['text']);
+        $this->assertSame(60, $message->viewData['expiresMinutes']);
+        $this->assertTrue(URL::hasValidSignature(Request::create($message->viewData['url'])));
+        $this->assertSame('deferred', $notification->connection);
+    }
+
+    public function test_verification_email_html_and_plain_text_views_render(): void
+    {
+        config(['mail.default' => 'array']);
+        $user = User::factory()->unverified()->create();
+
+        Notification::sendNow($user, new QueuedVerifyEmail());
+
+        $sent = Mail::mailer('array')->getSymfonyTransport()->messages();
+        $email = $sent->first()->getOriginalMessage();
+        $this->assertStringContainsString('Verify my account', $email->getHtmlBody());
+        $this->assertStringContainsString('expires in 60 minutes', $email->getHtmlBody());
+        $this->assertStringContainsString('Verify your email address', $email->getTextBody());
+        $this->assertStringContainsString('cid:', $email->getHtmlBody());
+    }
+
+    public function test_signed_link_verifies_without_authentication_and_notifies_in_app(): void
+    {
+        $user = User::factory()->unverified()->create();
+        Event::fake([Verified::class]);
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+
+        $this->get($url)
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('success', 'Your email is verified. Welcome to KONEKTA!')
+            ->assertSessionHas('email_verified_welcome', true);
+
+        $this->assertGuest();
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $user->id,
+            'type' => 'App\\Notifications\\AccountVerifiedNotification',
+        ]);
+        Event::assertDispatched(Verified::class);
+    }
+
+    public function test_tampered_and_expired_verification_links_show_resend_page(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $tampered = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1('different@example.test'),
+        ]);
+        $this->get($tampered)->assertOk()->assertSee('This link is not valid')->assertSee('Resend verification email');
+
+        $expired = URL::temporarySignedRoute('verification.verify', now()->subMinute(), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+        $this->get($expired)->assertOk()->assertSee('This link expired')->assertSee('Resend verification email');
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_already_verified_link_shows_friendly_page_and_does_not_repeat_notification(): void
+    {
+        $user = User::factory()->create();
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+
+        $this->get($url)->assertOk()->assertSee('Your email is verified')->assertSee('Resend verification email');
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_guest_can_resend_verification_with_a_throttle(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->post(route('verification.resend'), ['email' => $user->email])->assertRedirect();
+        }
+        $this->post(route('verification.resend'), ['email' => $user->email])->assertTooManyRequests();
+
+        Notification::assertSentTo($user, QueuedVerifyEmail::class, 3);
+    }
+
+    public function test_mail_test_command_reports_mail_configuration_and_sends_message(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1025]);
+
+        $this->assertSame(0, Artisan::call('konekta:mail-test', ['email' => 'qa@example.test']));
+        $output = Artisan::output();
+
+        $this->assertStringContainsString('Mailer: smtp', $output);
+        $this->assertStringContainsString('Host: 127.0.0.1', $output);
+        $this->assertStringContainsString('Port: 1025', $output);
+        Mail::assertSent(KonektaMailTestMessage::class, fn ($mail) => $mail->hasTo('qa@example.test'));
+    }
+}

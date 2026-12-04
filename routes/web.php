@@ -3,10 +3,12 @@
 use App\Http\Controllers\AcademicResourceController;
 use App\Http\Controllers\AppreciationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\LoveController;
 use App\Http\Controllers\HelpRequestController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ResendVerificationController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\HelpRequestController as AdminHelpRequestController;
@@ -32,6 +34,15 @@ Route::view('/how-it-works', 'pages.about')->name('how-it-works');
 Route::view('/access', 'pages.access')->name('access');
 Route::view('/contact', 'pages.contact')->name('contact');
 Route::view('/style-guide', 'pages.style')->name('style-guide');
+
+// Replace Fortify's authenticated verification URL with signed, email-hash
+// validation so opening the link on another device never requires a login.
+Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
+    ->middleware('throttle:6,1')
+    ->name('verification.verify');
+Route::post('/email/verification/resend', ResendVerificationController::class)
+    ->middleware('throttle:3,10')
+    ->name('verification.resend');
 
 Route::get('/requests', [HelpRequestController::class,'index'])->name('requests.index');
 Route::get('/requests/{helpRequest}', [HelpRequestController::class,'show'])->name('requests.show');
