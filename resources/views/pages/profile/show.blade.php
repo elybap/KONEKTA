@@ -1,7 +1,5 @@
 ﻿@extends('layouts.app')
-
 @section('title', $user->name.' — KONEKTA')
-
 @section('content')
 <div class="container">
     <div class="profile-cover" style="background-image:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18)),url('{{ asset('images/brand/gradient-liquid-pastel.webp') }}');background-size:cover;background-position:center"></div>
@@ -12,7 +10,6 @@
             {{ strtoupper(substr($user->name,0,2)) }}
         @endif
     </div>
-
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center">
         <div>
             <span class="eyebrow">Student profile</span>
@@ -26,49 +23,48 @@
             @endif
         @endauth
     </div>
-
     <div class="grid g4" style="margin-top:20px">
         <div class="stat-card"><span class="eyebrow">Posted</span><div class="stat-number">{{ $user->help_requests_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Given</span><div class="stat-number">{{ $user->help_responses_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Shared</span><div class="stat-number">{{ $user->academic_resources_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Love</span><div class="stat-number">{{ $user->received_appreciations_count }}</div></div>
     </div>
-
     <h2 style="margin-top:32px">Help requests</h2>
     <div class="grid g2">
         @forelse($requests as $request)
-            <x-ticket-card tab="{{ $request->subject }}">
-                <h3><a href="{{ route('requests.show',$request) }}">{{ $request->title }}</a></h3>
-                <x-status-pill :status="$request->status" />
-            </x-ticket-card>
+            <x-ticket-card tab="{{ $request->subject }}"><h3><a href="{{ route('requests.show',$request) }}">{{ $request->title }}</a></h3><x-status-pill :status="$request->status" /></x-ticket-card>
         @empty
             <x-empty-state title="No help requests yet" style="grid-column:1/-1" />
         @endforelse
     </div>
-
     <h2 style="margin-top:32px">Shared resources</h2>
     <div class="grid g3">
         @forelse($resources as $resource)
             <x-ticket-card tab="{{ $resource->category }}" tone="ticket-lime">
                 <h3>{{ $resource->title }}</h3>
+                <p class="resource-description">{{ filled($resource->description) ? Str::limit($resource->description,160) : 'No description yet' }}</p>
+                @auth
+                    @if(auth()->id() === $resource->user_id || auth()->user()->isAdmin())
+                        @if(auth()->user()->isAdmin())
+                            <a class="lab" href="{{ route('admin.resources.edit',$resource) }}">Add or edit description</a>
+                        @else
+                            <a class="lab" href="{{ route('resources.index') }}">Add or edit description</a>
+                        @endif
+                    @endif
+                @endauth
             </x-ticket-card>
         @empty
             <x-empty-state title="No resources yet" style="grid-column:1/-1" />
         @endforelse
     </div>
-
     <h2 style="margin-top:32px">Recognition</h2>
     <div class="grid g3">
         @forelse($appreciations as $appreciation)
-            <x-ticket-card tab="Thanks" tone="ticket-accent">
-                <p>“{{ $appreciation->message }}”</p>
-                <span class="lab">— {{ $appreciation->sender->name }}</span>
-            </x-ticket-card>
+            <x-ticket-card tab="Thanks" tone="ticket-accent"><p>“{{ $appreciation->message }}”</p><span class="lab">— {{ $appreciation->sender->name }}</span></x-ticket-card>
         @empty
             <x-empty-state title="No appreciation yet" style="grid-column:1/-1" />
         @endforelse
     </div>
-
     @auth
         @if(auth()->id() !== $user->id)
             <div class="card form-card" style="margin-top:24px;margin-left:0">

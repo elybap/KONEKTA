@@ -33,6 +33,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const passwordToggle=document.getElementById('toggle-login-password');
     passwordToggle?.addEventListener('click',()=>{const input=document.getElementById('login-password');if(!input)return;const show=input.type==='password';input.type=show?'text':'password';passwordToggle.setAttribute('aria-label',show?'Hide password':'Show password');passwordToggle.querySelector('.material-symbols-outlined').textContent=show?'visibility_off':'visibility';});
 
+    document.querySelectorAll('textarea[data-description-counter]').forEach((textarea)=>{
+        const counter=document.getElementById(textarea.dataset.descriptionCounter+'-count');
+        if(!counter)return;
+        const update=()=>counter.textContent=String(textarea.value.length);
+        textarea.addEventListener('input',update);update();
+    });
+
     const fileInput=document.getElementById('resource-file');
     const fileHint=document.getElementById('file-hint');
     fileInput?.addEventListener('change',()=>{const file=fileInput.files?.[0];if(!file){fileHint&&(fileHint.textContent='');return;}const mb=(file.size/1024/1024).toFixed(2);fileHint&&(fileHint.textContent=`${file.name} · ${mb} MB${file.size>10*1024*1024?' · exceeds 10 MB limit':''}`)});

@@ -71,7 +71,7 @@ class KonektaFeatureTest extends TestCase
         Storage::fake('private');
         $owner=User::factory()->create(); $other=User::factory()->create();
         $valid=UploadedFile::fake()->create('notes.pdf',100,'application/pdf');
-        $this->actingAs($owner)->post(route('resources.store'),['title'=>'Calculus Notes','description'=>'Notes','category'=>'Notes','file'=>$valid])->assertRedirect();
+        $this->actingAs($owner)->post(route('resources.store'),['title'=>'Calculus Notes','description'=>'A detailed set of calculus notes covering limits and derivatives.','category'=>'Notes','file'=>$valid])->assertRedirect();
         $resource=AcademicResource::first();
         Storage::disk('private')->assertExists($resource->file_path);
         $this->actingAs($owner)->get(route('resources.download',$resource))->assertOk();

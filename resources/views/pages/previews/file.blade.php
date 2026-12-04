@@ -1,13 +1,52 @@
-@extends('layouts.app')
-@section('title',$title.' — Preview')
+﻿@extends('layouts.app')
+@section('title', $title.' — Preview')
 @section('content')
 <div class="container preview-page">
-    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><span class="eyebrow">File preview</span><h1 style="font-size:clamp(1.8rem,4vw,3rem)">{{ $title }}</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="button button-soft" href="@if(request()->routeIs('requests.*')){{ route('requests.show',$resource) }}@else{{ route('resources.index') }}@endif">Back</a><a class="button" href="{{ route($downloadRoute,$resource) }}">Download</a></div></div>
-    @if($kind==='pdf')
+    <div class="preview-header">
+        <div>
+            <span class="eyebrow">File preview</span>
+            <h1>{{ $title }}</h1>
+            @if(isset($resource->category))
+                <span class="chip is-active">{{ $resource->category }}</span>
+            @endif
+        </div>
+        <div class="preview-actions">
+            @if(request()->routeIs('requests.*'))
+                <a class="button button-soft" href="{{ route('requests.show',$resource) }}">Back</a>
+            @else
+                <a class="button button-soft" href="{{ route('resources.index') }}">Back</a>
+            @endif
+            <a class="button" href="{{ route($downloadRoute,$resource) }}">Download</a>
+        </div>
+    </div>
+
+    @if(isset($resource->user) && isset($resource->original_file_name))
+        <section class="card preview-details" aria-label="File details">
+            <div><span class="lab">Uploaded by</span><p><a href="{{ route('profile.show',$resource->user) }}">{{ $resource->user->name }}</a></p></div>
+            <div><span class="lab">Uploaded</span><p>{{ $resource->created_at->format('M j, Y') }}</p></div>
+            <div><span class="lab">File type</span><p>{{ strtoupper(pathinfo($resource->original_file_name,PATHINFO_EXTENSION)) }}</p></div>
+            <div><span class="lab">Size</span><p>{{ number_format($resource->file_size/1024,1) }} KB</p></div>
+            <div class="preview-description">
+                <span class="lab">Description</span>
+                <p style="white-space:pre-line">{{ filled($resource->description) ? $resource->description : 'No description yet' }}</p>
+                @auth
+                    @if(auth()->id() === $resource->user_id || auth()->user()->isAdmin())
+                        @if(auth()->user()->isAdmin())
+                            <a class="lab" href="{{ route('admin.resources.edit',$resource) }}">Add or edit description</a>
+                        @else
+                            <a class="lab" href="{{ route('resources.index') }}">Add or edit description</a>
+                        @endif
+                    @endif
+                @endauth
+            </div>
+        </section>
+    @endif
+
+    @if($kind === 'pdf')
         <iframe class="file-preview" src="{{ $previewUrl }}" title="PDF preview"></iframe>
-    @elseif($kind==='image')
+    @elseif($kind === 'image')
         <div class="file-preview file-preview-image"><img src="{{ $previewUrl }}" alt="Preview of {{ $title }}"></div>
-    @elseif($kind==='text')
+    @elseif($kind === 'text')
         <pre class="file-preview file-preview-text">{{ $content }}</pre>
     @else
         <x-empty-state title="Preview not available for this file type" message="This file type cannot be previewed safely in the browser. Use Download to open it." />

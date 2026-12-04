@@ -15,7 +15,7 @@ class StoreAcademicResourceRequest extends FormRequest
     {
         return [
             'title'=>'required|string|max:120',
-            'description'=>'nullable|string|max:2000',
+            'description'=>'required|string|min:20|max:1000',
             'category'=>'required|string|in:Notes,Reviewers,Presentations,Study Guides,Practice Activities,Other Materials',
             'file'=>'required|file|max:10240|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,png,jpg,jpeg',
         ];
