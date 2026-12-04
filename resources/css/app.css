@@ -77,3 +77,12 @@ main{padding-bottom:max(96px,calc(env(safe-area-inset-bottom) + 88px));}
 @media(max-width:420px){.ticket{padding-right:16px}.resource-card-heading{gap:10px}.resource-card-heading>.material-symbols-outlined{flex-basis:48px;width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){.ticket:hover{transform:none}}
 .resource-card-heading>.material-symbols-outlined{border-radius:14px;background:var(--surface-soft)}.resource-card-title{flex:1;min-width:0}.resource-card-title p{margin:4px 0 0}.resource-card-title h3{overflow-wrap:anywhere}
+
+/* Stage 4: restrained glass surfaces with an ambient page backdrop */
+body{background-color:#F4F9FF;background-image:radial-gradient(ellipse at 12% 18%,rgba(245,242,58,.10),transparent 34%),radial-gradient(ellipse at 86% 28%,rgba(127,214,245,.13),transparent 36%),radial-gradient(ellipse at 52% 88%,rgba(123,224,58,.06),transparent 38%);}
+.hero-card,.cta-copy,.stat-card,.highlight-grid>.ticket{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.68);outline:1px solid rgba(31,95,224,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 14px 34px rgba(10,31,85,.09);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
+.highlight-grid>.ticket{background:rgba(255,255,255,.78);}
+#request-results>.ticket:nth-child(-n+8),.grid.g3>.resource-card:nth-child(-n+8){background:rgba(255,255,255,.80);border-color:rgba(255,255,255,.70);outline:1px solid rgba(31,95,224,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.94),0 12px 30px rgba(10,31,85,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hero-card,.cta-copy,.stat-card,.highlight-grid>.ticket,#request-results>.ticket:nth-child(-n+8),.grid.g3>.resource-card:nth-child(-n+8){background:rgba(255,255,255,.96);}}
+@media(prefers-reduced-transparency:reduce){.hero-card,.cta-copy,.stat-card,.highlight-grid>.ticket,#request-results>.ticket:nth-child(-n+8),.grid.g3>.resource-card:nth-child(-n+8){background:#FFF;backdrop-filter:none;-webkit-backdrop-filter:none;outline-color:rgba(31,95,224,.12);}}
+html.dark .hero-card,html.dark .cta-copy,html.dark .stat-card,html.dark .highlight-grid>.ticket,html.dark #request-results>.ticket:nth-child(-n+8),html.dark .grid.g3>.resource-card:nth-child(-n+8){background:rgba(11,31,67,.88);color:#F7FAFF;border-color:rgba(255,255,255,.20);outline-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.16);}
