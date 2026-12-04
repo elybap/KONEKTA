@@ -2,13 +2,16 @@
 
 use App\Http\Controllers\AcademicResourceController;
 use App\Http\Controllers\AppreciationController;
+use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\LoveController;
 use App\Http\Controllers\HelpRequestController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResendVerificationController;
+use App\Http\Controllers\StudentDirectoryController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\HelpRequestController as AdminHelpRequestController;
@@ -50,10 +53,22 @@ Route::get('/resources', [AcademicResourceController::class,'index'])->name('res
 Route::get('/resources/{resource}/preview', [AcademicResourceController::class,'preview'])->middleware('auth')->name('resources.preview');
 Route::get('/resources/{resource}/preview-inline', [AcademicResourceController::class,'previewInline'])->middleware('auth')->name('resources.preview.inline');
 Route::get('/resources/{resource}/presentation-preview-inline', [AcademicResourceController::class,'presentationPreviewInline'])->middleware('auth')->name('resources.presentation-preview.inline');
+Route::get('/students', [StudentDirectoryController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('students.index');
 Route::get('/students/{user}', [ProfileController::class,'show'])->name('profile.show');
 
 Route::middleware(['auth','verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/connections', [ConnectionController::class, 'index'])->name('connections.index');
+    Route::post('/connections', [ConnectionController::class, 'store'])->name('connections.store');
+    Route::patch('/connections/{connection}/accept', [ConnectionController::class, 'accept'])->name('connections.accept');
+    Route::patch('/connections/{connection}/decline', [ConnectionController::class, 'decline'])->name('connections.decline');
+    Route::delete('/connections/{connection}', [ConnectionController::class, 'destroy'])->name('connections.cancel');
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::post('/messages/start/{user}', [MessageController::class, 'start'])->name('messages.start');
+    Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{conversation}', [MessageController::class, 'store'])->name('messages.store');
     Route::post('/requests', [HelpRequestController::class,'store'])->middleware('throttle:uploads')->name('requests.store');
     Route::get('/requests/{helpRequest}/attachment/preview', [HelpRequestController::class,'previewAttachment'])->name('requests.attachments.preview');
     Route::get('/requests/{helpRequest}/attachment/preview-inline', [HelpRequestController::class,'previewAttachmentInline'])->name('requests.attachments.preview.inline');

@@ -35,9 +35,14 @@
             <a class="nav-link {{ request()->routeIs('resources.*') ? 'is-active' : '' }}" href="{{ route('resources.index') }}" @if(request()->routeIs('resources.*')) aria-current="page" @endif>Resource Library</a>
             @auth
                 <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+                <a class="nav-link mobile-only-nav {{ request()->routeIs('students.index') ? 'is-active' : '' }}" href="{{ route('students.index') }}">Discover Students</a>
+                <a class="nav-link mobile-only-nav {{ request()->routeIs('connections.*') ? 'is-active' : '' }}" href="{{ route('connections.index') }}">My Connections</a>
+                <a class="nav-link mobile-only-nav {{ request()->routeIs('messages.*') ? 'is-active' : '' }}" href="{{ route('messages.index') }}">Messages</a>
+                <a class="nav-link mobile-only-nav {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}" href="{{ route('profile.edit') }}">Account Settings</a>
                 @if(auth()->user()->isAdmin())
                     <a class="nav-link {{ request()->routeIs('admin.*') ? 'is-active' : '' }}" href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.*')) aria-current="page" @endif>Admin</a>
                 @endif
+                <form method="POST" action="{{ route('logout') }}" class="mobile-only-nav" style="margin-top:4px">@csrf<button class="nav-link" type="submit" style="border:0;background:transparent;text-align:left;cursor:pointer">Log out</button></form>
             @endauth
             @guest
                 <a class="nav-link mobile-auth-link" href="{{ route('login') }}">Login</a>
@@ -68,7 +73,7 @@
                     @else
                         <span class="initials-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>
                     @endif
-                    <span class="profile-copy"><b>{{ Str::limit(auth()->user()->name,22) }}</b><small>{{ auth()->user()->isAdmin() ? 'ADMIN PROFILE' : trim(collect([auth()->user()->course,auth()->user()->year_level])->filter()->implode(' · ')) }}</small></span>
+                    <span class="profile-copy"><b>{{ Str::limit(auth()->user()->name,22) }}</b><small>{{ auth()->user()->isAdmin() ? 'ADMIN PROFILE' : auth()->user()->academicLabel() }}</small></span>
                 </a>
                 <form method="POST" action="{{ route('logout') }}" class="logout-form">@csrf<button class="icon-button" type="submit" aria-label="Log out"><span class="material-symbols-outlined">logout</span></button></form>
             @else
@@ -108,6 +113,7 @@
     </div>
 </footer>
 @livewireScripts
+@fluxScripts
 @stack('scripts')
 </body>
 </html>

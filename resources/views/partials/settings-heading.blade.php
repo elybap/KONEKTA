@@ -1,5 +1,6 @@
-<div class="relative mb-6 w-full">
-    <flux:heading size="xl" level="1">{{ __('Settings') }}</flux:heading>
-    <flux:subheading size="lg" class="mb-6">{{ __('Manage your profile and account settings') }}</flux:subheading>
-    <flux:separator variant="subtle" />
+<div class="container" style="padding-bottom:0">
+    <x-student-tabs />
+    <span class="eyebrow">Account settings</span>
+    <h1>{{ __('Settings') }}</h1>
+    <p style="margin-top:0;color:var(--muted)">{{ __('Manage your profile, school level, and account security.') }}</p>
 </div>

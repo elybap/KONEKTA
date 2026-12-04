@@ -18,7 +18,7 @@ class KonektaFeatureTest extends TestCase
     {
         $this->post(route('register.store'), [
             'name'=>'Test Student','email'=>'student@test.local','password'=>'Password123!','password_confirmation'=>'Password123!',
-            'course'=>'BS Computer Science','year_level'=>'2nd','section'=>'A','terms'=>'1',
+            'school_level'=>'College','school_name'=>'Metro University','terms'=>'1',
         ])->assertRedirect('/dashboard');
         $this->assertAuthenticated();
         $this->post(route('logout'))->assertRedirect('/');

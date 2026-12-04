@@ -1,20 +1,19 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="me-10 w-full pb-4 md:w-[220px]">
-        <flux:navlist aria-label="{{ __('Settings') }}">
-            <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Profile') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
-        </flux:navlist>
-    </div>
+<div class="container" style="padding-top:16px">
+    <div class="settings-shell">
+        <nav class="settings-nav" aria-label="{{ __('Settings') }}">
+            <a class="{{ request()->routeIs('profile.edit') ? 'is-active' : '' }}" href="{{ route('profile.edit') }}" wire:navigate>{{ __('Profile') }}</a>
+            <a class="{{ request()->routeIs('security.edit') ? 'is-active' : '' }}" href="{{ route('security.edit') }}" wire:navigate>{{ __('Security') }}</a>
+            <a class="{{ request()->routeIs('appearance.edit') ? 'is-active' : '' }}" href="{{ route('appearance.edit') }}" wire:navigate>{{ __('Appearance') }}</a>
+            <a href="{{ route('profile.edit.public', auth()->user()) }}">{{ __('Avatar & Bio') }}</a>
+        </nav>
 
-    <flux:separator class="md:hidden" />
+        <div class="settings-card">
+            <h2 style="margin-bottom:4px">{{ $heading ?? '' }}</h2>
+            <p style="margin-top:0;color:var(--muted)">{{ $subheading ?? '' }}</p>
 
-    <div class="flex-1 self-stretch max-md:pt-6">
-        <flux:heading>{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
-
-        <div class="mt-5 w-full max-w-lg">
-            {{ $slot }}
+            <div style="margin-top:20px;max-width:520px">
+                {{ $slot }}
+            </div>
         </div>
     </div>
 </div>

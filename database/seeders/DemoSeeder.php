@@ -15,23 +15,23 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $users = collect([
-            ['Maria Reyes','maria@konekta.test','BS Computer Science','2nd','B','Loves algorithms, coffee, and explaining things twice.'],
-            ['Ana Cruz','ana@konekta.test','BS Education','3rd','A','Math and science helper.'],
-            ['Leo Mercado','leo@konekta.test','BS Physics','2nd','C','Physics notes enthusiast.'],
-            ['Jo Dela Cruz','jo@konekta.test','BS Computer Science','1st','A','Python beginner and tutor.'],
-            ['Lea Santos','lea@konekta.test','BA English','4th','B','Writing reviewer.'],
-            ['Kai Tan','kai@konekta.test','BS Chemistry','2nd','A','Chemistry practice coach.'],
-            ['Rae Palma','rae@konekta.test','BS Mathematics','3rd','C','Linear algebra fan.'],
-            ['Mia Flores','mia@konekta.test','BS Biology','1st','B','Biology lab helper.'],
-            ['Ben Torres','ben@konekta.test','BS Engineering','2nd','A','Problem solving and calculus.'],
-            ['Ivy Garcia','ivy@konekta.test','BS IT','3rd','C','Web development tutor.'],
-            ['Sam Luna','sam@konekta.test','BS Accountancy','2nd','B','Statistics and finance.'],
-            ['Nico Ramos','nico@konekta.test','BS English','1st','A','Essay feedback and grammar.'],
+            ['Maria Reyes','maria@konekta.test','College','Metro Institute of Technology','Loves algorithms, coffee, and explaining things twice.'],
+            ['Ana Cruz','ana@konekta.test','College','National State University','Math and science helper.'],
+            ['Leo Mercado','leo@konekta.test','Senior High School','Rizal Science High School','Physics notes enthusiast.'],
+            ['Jo Dela Cruz','jo@konekta.test','Senior High School','Oakridge Academy','Python beginner and tutor.'],
+            ['Lea Santos','lea@konekta.test','College','Harborview College','Writing reviewer.'],
+            ['Kai Tan','kai@konekta.test','High School','Northside High School','Chemistry practice coach.'],
+            ['Rae Palma','rae@konekta.test','College','Pacific Polytechnic','Linear algebra fan.'],
+            ['Mia Flores','mia@konekta.test','High School','Maplewood High School','Biology lab helper.'],
+            ['Ben Torres','ben@konekta.test','Senior High School','Valley Prep Academy','Problem solving and calculus.'],
+            ['Ivy Garcia','ivy@konekta.test','College','Summit University','Web development tutor.'],
+            ['Sam Luna','sam@konekta.test','Elementary','Sunrise Elementary School','Enjoys math puzzles and reading clubs.'],
+            ['Nico Ramos','nico@konekta.test','High School','Eastwood National High School','Essay feedback and grammar.'],
         ]);
 
         $created = $users->map(fn($u) => User::factory()->create([
             'name'=>$u[0], 'email'=>$u[1], 'password'=>Hash::make('password'),
-            'email_verified_at'=>now(), 'course'=>$u[2], 'year_level'=>$u[3], 'section'=>$u[4], 'bio'=>$u[5],
+            'email_verified_at'=>now(), 'school_level'=>$u[2], 'school_name'=>$u[3], 'bio'=>$u[4],
         ]));
 
         $maria=$created[0];

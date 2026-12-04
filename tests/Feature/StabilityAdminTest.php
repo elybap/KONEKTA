@@ -69,7 +69,7 @@ class StabilityAdminTest extends TestCase
         $this->post(route('login.store'),['email'=>$admin->email,'password'=>'Password123!'])->assertRedirect(route('admin.dashboard'));
         $this->post(route('logout'))->assertRedirect('/');
 
-        $this->post(route('register.store'),['name'=>'Student','email'=>'newstudent@example.test','password'=>'Password123!','password_confirmation'=>'Password123!','role'=>'admin','course'=>'BSIT','year_level'=>'1st','terms'=>'1'])->assertRedirect();
+        $this->post(route('register.store'),['name'=>'Student','email'=>'newstudent@example.test','password'=>'Password123!','password_confirmation'=>'Password123!','role'=>'admin','school_level'=>'College','terms'=>'1'])->assertRedirect();
         $this->assertDatabaseHas('users',['email'=>'newstudent@example.test','role'=>'student']);
     }
 

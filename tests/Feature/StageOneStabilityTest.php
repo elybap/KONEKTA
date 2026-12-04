@@ -21,7 +21,7 @@ class StageOneStabilityTest extends TestCase
 
         $response=$this->post(route('register.store'),[
             'name'=>'New Student','email'=>'new.student@example.test','password'=>'Password123!',
-            'password_confirmation'=>'Password123!','course'=>'BSIT','year_level'=>'1st','terms'=>'1',
+            'password_confirmation'=>'Password123!','school_level'=>'College','terms'=>'1',
         ]);
 
         $response->assertRedirect();
@@ -37,7 +37,7 @@ class StageOneStabilityTest extends TestCase
 
         $this->post(route('register.store'),[
             'name'=>'Mail Failure Student','email'=>'mail.failure@example.test','password'=>'Password123!',
-            'password_confirmation'=>'Password123!','course'=>'BSIT','year_level'=>'1st','terms'=>'1',
+            'password_confirmation'=>'Password123!','school_level'=>'Senior High School','terms'=>'1',
         ])->assertRedirect()->assertSessionHas('verification_delivery', 'failed');
 
         $this->assertDatabaseHas('users',['email'=>'mail.failure@example.test','role'=>'student']);

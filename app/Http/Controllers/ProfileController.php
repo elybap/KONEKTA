@@ -16,7 +16,9 @@ class ProfileController extends Controller
         $requests=$user->helpRequests()->withCount('responses')->latest()->take(6)->get();
         $resources=$user->academicResources()->withCount('loves')->withExists(['loves'=>fn($q)=>$q->where('user_id',auth()->id())])->latest()->take(6)->get();
         $appreciations=$user->receivedAppreciations()->with('sender')->latest()->get();
-        return view('pages.profile.show',compact('user','requests','resources','appreciations'));
+        $connectionsCount=$user->acceptedConnectionsCount();
+        $connectedStudents=$user->connectedUsersQuery()->orderBy('name')->take(12)->get();
+        return view('pages.profile.show',compact('user','requests','resources','appreciations','connectionsCount','connectedStudents'));
     }
 
     public function edit(User $user)

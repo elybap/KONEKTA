@@ -189,6 +189,10 @@ php artisan test
 ## Features
 
 - Livewire starter-kit authentication
+- School-level registration (`Elementary`, `High School`, `Senior High School`, `College`) with optional school name
+- Student discovery directory with live search and school-level filters
+- **Connect Us** student-to-student connection requests (send, accept, decline, cancel) with live connection counts
+- Real-time polling **Messages** workspace for connected students (powered by Livewire `wire:poll`)
 - Searchable, filterable, paginated help requests
 - Student responses and owner-only resolution
 - Resource uploads, strict validation, private storage, and authorized downloads
@@ -196,6 +200,44 @@ php artisan test
 - Appreciation messages and database notifications
 - Real database-backed dashboard statistics
 - Contact feedback storage and inline validation
+
+## Registration, Connections & Messaging Guide
+
+### Updated Student Registration
+- Registration no longer asks for **Year Level**, **Section**, or **Course**.
+- Students choose a required **School Level** from:
+  - `Elementary`
+  - `High School`
+  - `Senior High School`
+  - `College`
+- Students may optionally provide a **School Name**. Both **School Level** and **School Name** can be edited later in **Profile Edit** (`/students/{user}/edit`) and **Account Settings** (`/settings/profile`).
+- Existing legacy `course`, `year_level`, and `section` columns remain intact in `users` so existing accounts continue to work without data loss.
+
+### Connect Us & Connection Counts
+- Visit **Discover Students** (`/students`) or any student's profile (`/students/{user}`) and click **Connect Us** to send a connection request.
+- Outgoing requests show **Request Sent** with a **Cancel Request** option.
+- Incoming requests appear on the sender's profile and in **My Connections → Incoming Requests** (`/connections`) with **Accept Request** and **Decline Request** actions.
+- **Connection Counts** on student profiles and the dashboard are queried directly from `connections` where `status = 'accepted'`. Pending and declined requests are excluded, and each accepted pair is counted once per student.
+- Connected students appear in **My Connections → Connected Students** with direct **Message** buttons.
+
+### Student-to-Student Messaging
+- Open **Messages** (`/messages`) from the workspace tabs or click **Message** on a connected student's profile or card.
+- Only students with an `accepted` connection can start conversations or send messages (enforced server-side via `ConversationPolicy` and `MessagingService`).
+- Opening a conversation marks unread incoming messages as read (`conversation_user.last_read_at` and `last_read_message_id`) and clears unread badges.
+- **Real-time updates & configuration:** KONEKTA uses Livewire `wire:poll.4s` on the `MessagesWorkspace` component, so no paid WebSocket provider, Pusher account, or Reverb daemon is required. Standard `SESSION_DRIVER`, `DB_CONNECTION`, and `APP_URL` settings in `.env` are sufficient.
+
+### Additional Migrations & Setup Commands
+After pulling these updates, run:
+
+```bash
+php artisan migrate
+npm run build
+```
+
+New tables/columns added:
+- `users`: `school_level`, `school_name`
+- `connections`: `sender_id`, `receiver_id`, `user_one_id`, `user_two_id`, `status`
+- `conversations`, `conversation_user`, `messages`
 
 ## Where files are stored
 

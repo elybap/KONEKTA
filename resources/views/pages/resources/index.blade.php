@@ -1,7 +1,59 @@
 @extends('layouts.app')
 @section('title','Resource Library — KONEKTA')
 @section('content')
-<section class="hero-section gradient-green" style="background-image:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.24)),url('{{ asset('images/brand/gradient-green-glow.webp') }}');background-size:cover;background-position:center"><div class="hero-inner" style="min-height:320px;padding-top:48px;padding-bottom:48px"><div><span class="eyebrow">Resource library</span><h1>Share what<br>you know.</h1><p>Discover useful notes and study materials shared by students.</p></div><div class="hero-card"><span class="eyebrow">Upload a resource</span><h3>PDF · DOC · PPT · XLS · TXT · PNG · JPG</h3><p>Maximum file size: 10 MB.</p>@auth<button class="button button-accent" type="button" onclick="document.getElementById('resourceModal').showModal()">Upload resource</button>@else<a class="button button-accent" href="{{ route('login') }}">Login to upload</a>@endauth</div></div></section>
-<div class="container"><form class="filters" method="GET"><div class="search-box"><span class="material-symbols-outlined">search</span><input name="search" value="{{ request('search') }}" placeholder="Search resources" aria-label="Search resources"></div><button class="button button-primary" type="submit"><span class="button-label">Search</span></button></form><div class="chips" style="margin-bottom:24px">@foreach(['All','Notes','Reviewers','Presentations','Study Guides','Practice Activities','Other Materials'] as $c)<a class="chip {{ request('category',$c==='All'?null:request('category'))==$c?'is-active':'' }}" href="{{ route('resources.index',['category'=>$c==='All'?null:$c,'search'=>request('search')]) }}">{{ $c }}</a>@endforeach</div><div class="grid g3">@forelse($resources as $r)<x-ticket-card tab="{{ $r->category }}" tone="ticket-lime" class="resource-card"><div class="resource-card-heading"><span class="material-symbols-outlined" aria-hidden="true">description</span><div class="resource-card-title"><h3>{{ $r->title }}</h3><p>{{ strtoupper(pathinfo($r->original_file_name,PATHINFO_EXTENSION)) }} · {{ number_format($r->file_size/1024,1) }} KB</p></div></div><p class="resource-description">{{ $r->description ? Str::limit($r->description,160) : 'No description yet' }}</p><p class="lab"><a href="{{ route('profile.show',$r->user) }}">{{ $r->user->name }}</a> · {{ $r->created_at->format('M j, Y') }}</p>@if(auth()->check())<div class="resource-actions"><a class="button button-small" href="{{ route('resources.preview',$r) }}">View</a><a class="button button-small button-soft" href="{{ route('resources.download',$r) }}">Download</a><x-heart-button type="resource" :id="$r->id" :owner-id="$r->user_id" :count="$r->loves_count" :loved="($r->loves_exists ?? false)" :disabled="auth()->check() && auth()->id() === $r->user_id" :label="auth()->check() && auth()->id() === $r->user_id ? 'You own this resource' : 'Love this resource'" />@if(auth()->user()->isAdmin())<a class="button button-small button-soft" href="{{ route('admin.resources.edit',$r) }}">Edit</a>@endif
-@if(auth()->user()->can('delete',$r))<form method="POST" action="{{ route('resources.destroy',$r) }}" style="display:inline;margin-left:6px">@csrf @method('DELETE')<button class="button button-danger button-small" type="submit"><span class="button-label">Delete</span></button></form>@endif</div>@else<a class="button button-small" href="{{ route('login') }}">Login to download</a><x-heart-button type="resource" :id="$r->id" :owner-id="$r->user_id" :count="$r->loves_count" :loved="false" />@endif</x-ticket-card>@empty<x-empty-state title="No resources found" message="Try another category or share the first resource." style="grid-column:1/-1">@auth<button class="button button-accent" type="button" onclick="document.getElementById('resourceModal').showModal()">Upload resource</button>@endauth</x-empty-state>@endforelse</div><div class="pagination">{{ $resources->links() }}</div></div>
-@auth<dialog id="resourceModal" class="dialog"><div class="card"><button type="button" class="icon-button" style="float:right" onclick="this.closest('dialog').close()" aria-label="Close"><span class="material-symbols-outlined">close</span></button><span class="eyebrow">Share a resource</span><h2>Upload</h2><form method="POST" action="{{ route('resources.store') }}" enctype="multipart/form-data">@csrf<label>Title</label><input name="title" value="{{ old('title') }}" required>@error('title')<div class="error">{{ $message }}</div>@enderror<label>Description</label><textarea name="description" minlength="20" maxlength="1000" required data-description-counter="resource-upload-description">{{ old('description') }}</textarea><small class="lab"><span id="resource-upload-description-count">0</span>/1000 · Say what's inside: topics, number of slides or pages, and who it's for.</small>@error('description')<div class="error">{{ $message }}</div>@enderror<label>Category</label><select name="category">@foreach(['Notes','Reviewers','Presentations','Study Guides','Practice Activities','Other Materials'] as $c)<option>{{ $c }}</option>@endforeach</select><label>File · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, PNG or JPG · Max 10 MB</label><input type="file" name="file" required id="resource-file">@error('file')<div class="error">{{ $message }}</div>@enderror<small id="file-hint" class="lab"></small><button class="button" type="submit" style="margin-top:16px"><span class="button-label">Upload resource</span></button></form></div></dialog>@endauth@endsection
+<section class="hero-section gradient-green" style="background-image:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.24)),url('{{ asset('images/brand/gradient-green-glow.webp') }}');background-size:cover;background-position:center">
+    <div class="hero-inner" style="min-height:320px;padding-top:48px;padding-bottom:48px">
+        <div>
+            <span class="eyebrow">Resource library</span>
+            <h1>Share what<br>you know.</h1>
+            <p>Discover useful notes and study materials shared by students across every school level.</p>
+        </div>
+        <div class="hero-card">
+            <span class="eyebrow">Upload a resource</span>
+            <h3>PDF · DOC · PPT · XLS · TXT · PNG · JPG</h3>
+            <p>Maximum file size: 10 MB.</p>
+            @auth
+                <button class="button button-accent" type="button" onclick="const d=document.getElementById('resourceModal');d.showModal();d.classList.add('dialog-open')">Upload resource</button>
+            @else
+                <a class="button button-accent" href="{{ route('login') }}">Login to upload</a>
+            @endauth
+        </div>
+    </div>
+</section>
+<div class="container">
+    <x-student-tabs />
+    <livewire:resource-library-browser />
+</div>
+@auth
+<dialog id="resourceModal" class="dialog">
+    <div class="card">
+        <button type="button" class="icon-button" style="float:right" onclick="this.closest('dialog').close()" aria-label="Close">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+        <span class="eyebrow">Share a resource</span>
+        <h2>Upload</h2>
+        <form method="POST" action="{{ route('resources.store') }}" enctype="multipart/form-data">
+            @csrf
+            <label>Title</label>
+            <input name="title" value="{{ old('title') }}" required>
+            @error('title')<div class="error">{{ $message }}</div>@enderror
+            <label>Description</label>
+            <textarea name="description" minlength="20" maxlength="1000" required data-description-counter="resource-upload-description">{{ old('description') }}</textarea>
+            <small class="lab"><span id="resource-upload-description-count">0</span>/1000 · Say what's inside: topics, number of slides or pages, and who it's for.</small>
+            @error('description')<div class="error">{{ $message }}</div>@enderror
+            <label>Category</label>
+            <select name="category">
+                @foreach(['Notes','Reviewers','Presentations','Study Guides','Practice Activities','Other Materials'] as $c)
+                    <option>{{ $c }}</option>
+                @endforeach
+            </select>
+            <label>File · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, PNG or JPG · Max 10 MB</label>
+            <input type="file" name="file" required id="resource-file">
+            @error('file')<div class="error">{{ $message }}</div>@enderror
+            <small id="file-hint" class="lab"></small>
+            <button class="button" type="submit" style="margin-top:16px"><span class="button-label">Upload resource</span></button>
+        </form>
+    </div>
+</dialog>
+@endauth
+@endsection

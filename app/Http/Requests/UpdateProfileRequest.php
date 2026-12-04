@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -11,15 +13,18 @@ class UpdateProfileRequest extends FormRequest
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool { return $this->user() !== null; }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
     public function rules(): array
     {
         return [
-            'name'=>'required|string|max:100',
-            'course'=>'nullable|string|max:120',
-            'year_level'=>'nullable|string|max:20',
-            'section'=>'nullable|string|max:30',
-            'bio'=>'nullable|string|max:1000',
-            'avatar'=>'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'name' => 'required|string|max:100',
+            'school_level' => ['required', 'string', Rule::in(User::SCHOOL_LEVELS)],
+            'school_name' => 'nullable|string|max:120',
+            'bio' => 'nullable|string|max:1000',
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ];
     }
 }

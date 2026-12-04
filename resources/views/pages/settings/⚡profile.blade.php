@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Models\User;
 /* @chisel-email-verification */
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 /* @end-chisel-email-verification */
@@ -8,6 +9,7 @@ use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -17,14 +19,19 @@ new #[Title('Profile settings')] class extends Component {
 
     public string $name = '';
     public string $email = '';
+    public string $school_level = '';
+    public string $school_name = '';
 
     /**
      * Mount the component.
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
+        $user = Auth::user();
+        $this->name = $user->name;
+        $this->email = $user->email;
+        $this->school_level = $user->school_level ?? '';
+        $this->school_name = $user->school_name ?? '';
     }
 
     /**
@@ -38,7 +45,16 @@ new #[Title('Profile settings')] class extends Component {
             $this->email = Str::lower($this->email);
         }
 
-        $validated = $this->validate($this->profileRules($user->id));
+        $validated = $this->validate([
+            ...$this->profileRules($user->id),
+            'school_level' => ['nullable', 'string', Rule::in(User::SCHOOL_LEVELS)],
+            'school_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        if (($validated['school_level'] ?? '') === '') {
+            $validated['school_level'] = $user->school_level;
+        }
+        $validated['school_name'] = trim((string) ($validated['school_name'] ?? '')) ?: null;
 
         $user->fill($validated);
 
@@ -104,13 +120,30 @@ new #[Title('Profile settings')] class extends Component {
 
     <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
 
-    <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
-        <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+    <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name, email address, and school level')">
+        <form wire:submit="updateProfileInformation">
+            <label for="settings-name">{{ __('Name') }}</label>
+            <input id="settings-name" wire:model="name" type="text" required autofocus autocomplete="name">
+            @error('name')<div class="error">{{ $message }}</div>@enderror
+
+            <label for="settings-email">{{ __('Email') }}</label>
+            <input id="settings-email" wire:model="email" type="email" required autocomplete="email">
+            @error('email')<div class="error">{{ $message }}</div>@enderror
+
+            <label for="settings-school-level">{{ __('School Level') }}</label>
+            <select id="settings-school-level" wire:model="school_level">
+                <option value="">{{ __('Select school level') }}</option>
+                @foreach(\App\Models\User::SCHOOL_LEVELS as $level)
+                    <option value="{{ $level }}">{{ $level }}</option>
+                @endforeach
+            </select>
+            @error('school_level')<div class="error">{{ $message }}</div>@enderror
+
+            <label for="settings-school-name">{{ __('School Name (optional)') }}</label>
+            <input id="settings-school-name" wire:model="school_name" type="text" placeholder="e.g. Lincoln High School">
+            @error('school_name')<div class="error">{{ $message }}</div>@enderror
 
             <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
-
                 {{-- @chisel-email-verification --}}
                 @if ($this->hasUnverifiedEmail)
                     <div>
@@ -136,13 +169,11 @@ new #[Title('Profile settings')] class extends Component {
                 {{-- @end-chisel-email-verification --}}
             </div>
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full" data-test="update-profile-button">
-                        {{ __('Save') }}
-                    </flux:button>
-                </div>
-
+            <div style="margin-top:18px;display:flex;align-items:center;gap:12px">
+                <button class="button" type="submit" data-test="update-profile-button" wire:loading.attr="disabled">
+                    <span class="button-label">{{ __('Save') }}</span>
+                </button>
+                <span wire:loading wire:target="updateProfileInformation" class="lab">Saving...</span>
             </div>
         </form>
 

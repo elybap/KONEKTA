@@ -29,9 +29,9 @@ class UserController extends Controller
         $admin=$request->user();
         if ($admin->id === $user->id && (($request->role !== 'admin') || !$request->boolean('is_active'))) return back()->withErrors(['role'=>'You cannot demote or deactivate yourself.']);
         if ($user->role==='admin' && $request->role==='student' && User::where('role','admin')->where('is_active',true)->count()<=1) return back()->withErrors(['role'=>'The last active admin cannot be demoted.']);
-        $before=$user->only(['name','course','year_level','section','role','is_active']);
+        $before=$user->only(['name','school_level','school_name','role','is_active']);
         $user->update($request->validated());
-        $this->audit($admin,'update_user',$user,$before,$user->only(['name','course','year_level','section','role','is_active']));
+        $this->audit($admin,'update_user',$user,$before,$user->only(['name','school_level','school_name','role','is_active']));
         return redirect()->route('admin.users.index')->with('success','User updated.');
     }
 
