@@ -5,6 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const progress=document.getElementById('page-progress');
     if(progress){window.addEventListener('beforeunload',()=>progress.classList.add('is-loading'));}
 
+    const backTop=document.getElementById('back-to-top');
+    const updateBackTop=()=>backTop?.classList.toggle('is-visible',window.scrollY>600);
+    window.addEventListener('scroll',updateBackTop,{passive:true});updateBackTop();
+    backTop?.addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+
     const menu=document.querySelector('.menu-button');
     const nav=document.getElementById('primary-navigation');
     menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});

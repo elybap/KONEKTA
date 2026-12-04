@@ -3,7 +3,7 @@
 @section('content')
 <div class="container">
     <span class="eyebrow">Administration</span><h1>Admin dashboard</h1>
-    <nav class="chips" aria-label="Admin sections" style="margin-bottom:24px"><a class="chip is-active" href="{{ route('admin.dashboard') }}">Overview</a><a class="chip" href="{{ route('admin.users.index') }}">Users</a><a class="chip" href="{{ route('admin.help-requests.index') }}">Requests</a><a class="chip" href="{{ route('admin.responses.index') }}">Responses</a><a class="chip" href="{{ route('admin.resources.index') }}">Resources</a><a class="chip" href="{{ route('admin.appreciations.index') }}">Appreciations</a><a class="chip" href="{{ route('admin.feedback.index') }}">Feedback</a></nav>
+    @include('pages.admin.partials.tabs')
     <div class="grid g4">
         <div class="stat-card"><span class="eyebrow">Users</span><div class="stat-number">{{ $counts['users'] }}</div></div><div class="stat-card"><span class="eyebrow">Requests</span><div class="stat-number">{{ $counts['requests'] }}</div></div><div class="stat-card"><span class="eyebrow">Responses</span><div class="stat-number">{{ $counts['responses'] }}</div></div><div class="stat-card"><span class="eyebrow">Resources</span><div class="stat-number">{{ $counts['resources'] }}</div></div>
         <div class="stat-card"><span class="eyebrow">Open</span><div class="stat-number">{{ $counts['open'] }}</div></div><div class="stat-card"><span class="eyebrow">In progress</span><div class="stat-number">{{ $counts['in_progress'] }}</div></div><div class="stat-card"><span class="eyebrow">Resolved</span><div class="stat-number">{{ $counts['resolved'] }}</div></div><div class="stat-card"><span class="eyebrow">Feedback</span><div class="stat-number">{{ $counts['feedback'] }}</div></div>

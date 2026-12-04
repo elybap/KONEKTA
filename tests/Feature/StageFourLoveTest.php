@@ -42,6 +42,15 @@ class StageFourLoveTest extends TestCase
         $this->post(route('loves.toggle'),['lovable_type'=>'resource','lovable_id'=>$resource->id])->assertRedirect(route('login'));
     }
 
+    public function test_admin_shortcut_is_only_visible_to_admins(): void
+    {
+        $student=User::factory()->create(['role'=>'student']);
+        $admin=User::factory()->create(['role'=>'admin']);
+
+        $this->actingAs($student)->get(route('home'))->assertOk()->assertDontSee('Admin Dashboard');
+        $this->actingAs($admin)->get(route('home'))->assertOk()->assertSee('Admin Dashboard')->assertSee('ADMIN PROFILE');
+    }
+
     public function test_profile_and_resource_love_counts_are_available(): void
     {
         $owner=User::factory()->create();

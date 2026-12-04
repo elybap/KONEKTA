@@ -60,7 +60,7 @@
                     @else
                         <span class="initials-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>
                     @endif
-                    <span class="profile-copy"><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->course }} · {{ auth()->user()->year_level }}</small></span>
+                    <span class="profile-copy"><b>{{ Str::limit(auth()->user()->name,22) }}</b><small>@if(auth()->user()->isAdmin())ADMIN PROFILE@elseif(auth()->user()->course || auth()->user()->year_level){{ auth()->user()->course }}@if(auth()->user()->course && auth()->user()->year_level) · @endif{{ auth()->user()->year_level }}@endif</small></span>
                 </a>
                 <form method="POST" action="{{ route('logout') }}" class="logout-form">@csrf<button class="icon-button" type="submit" aria-label="Log out"><span class="material-symbols-outlined">logout</span></button></form>
             @else
@@ -75,6 +75,12 @@
     @if($errors->any())<div class="toast toast-error" role="alert" aria-live="polite" data-toast><span class="material-symbols-outlined">error</span><span>Please review the highlighted fields.</span><button type="button" class="toast-close" aria-label="Dismiss">close</button></div>@endif
     @yield('content') {{ $slot ?? '' }}
 </main>
+@auth
+@if(auth()->user()->isAdmin() && !request()->routeIs('admin.*'))
+<a class="admin-float-button" href="{{ route('admin.dashboard') }}" aria-label="Open Admin Dashboard"><span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span><span>Admin Dashboard</span></a>
+@endif
+@endauth
+<button class="back-to-top" id="back-to-top" type="button" aria-label="Back to top"><span class="material-symbols-outlined">arrow_upward</span></button>
 <footer class="site-footer">
     <div class="footer-inner">
         <a class="brand-link" href="{{ route('home') }}" aria-label="KONEKTA home"><x-logo variant="full" tone="light" /></a>
