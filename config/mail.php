@@ -49,6 +49,14 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        'nodemailer' => [
+            'transport' => 'nodemailer',
+            // Laravel reserves the `url` key for parsing SMTP DSNs.
+            'service_url' => env('MAIL_SERVICE_URL', 'http://127.0.0.1:3001'),
+            'token' => env('MAIL_SERVICE_TOKEN'),
+            'timeout' => 8,
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

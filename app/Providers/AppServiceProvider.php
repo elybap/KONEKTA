@@ -5,6 +5,7 @@ namespace App\Providers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Mail::extend('nodemailer', function (array $config = []) {
+            return new \App\Mail\Transport\NodemailerTransport(
+                $config['service_url'] ?? 'http://127.0.0.1:3001',
+                (string) ($config['token'] ?? ''),
+                (int) ($config['timeout'] ?? 8),
+            );
+        });
+
         \Illuminate\Database\Eloquent\Relations\Relation::morphMap([
             'resource' => \App\Models\AcademicResource::class,
             'profile' => \App\Models\User::class,
