@@ -2,7 +2,6 @@
 @section('title','Dashboard — KONEKTA')
 @section('content')
 <div class="container">
-    <x-student-tabs />
     <livewire:student-dashboard />
 </div>
 <dialog id="requestModal" class="dialog">

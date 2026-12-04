@@ -14,6 +14,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const nav=document.getElementById('primary-navigation');
     menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
 
+    // ── Workspace drawer (hamburger beside profile chip) ──────────────
+    const workspaceBtn      = document.getElementById('workspace-menu-btn');
+    const workspaceDrawer   = document.getElementById('workspace-drawer');
+    const workspaceBackdrop = document.getElementById('workspace-drawer-backdrop');
+    const workspaceClose    = document.getElementById('workspace-drawer-close');
+
+    const openWorkspaceDrawer = () => {
+        workspaceDrawer?.classList.add('is-open');
+        workspaceBackdrop?.classList.add('is-open');
+        workspaceBtn?.setAttribute('aria-expanded','true');
+        workspaceDrawer?.setAttribute('aria-hidden','false');
+        workspaceClose?.focus();
+    };
+    const closeWorkspaceDrawer = () => {
+        workspaceDrawer?.classList.remove('is-open');
+        workspaceBackdrop?.classList.remove('is-open');
+        workspaceBtn?.setAttribute('aria-expanded','false');
+        workspaceDrawer?.setAttribute('aria-hidden','true');
+        workspaceBtn?.focus();
+    };
+
+    workspaceBtn?.addEventListener('click', openWorkspaceDrawer);
+    workspaceClose?.addEventListener('click', closeWorkspaceDrawer);
+    workspaceBackdrop?.addEventListener('click', closeWorkspaceDrawer);
+
+    // Close drawer on Escape
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && workspaceDrawer?.classList.contains('is-open')) {
+            closeWorkspaceDrawer();
+        }
+    });
+
     const notification=document.querySelector('.notification-button');
     const panel=document.getElementById('notification-panel');
     notification?.addEventListener('click',()=>{const open=panel.classList.toggle('open');notification.setAttribute('aria-expanded',String(open));});

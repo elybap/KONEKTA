@@ -2,7 +2,6 @@
 @section('title', $user->name.' — KONEKTA')
 @section('content')
 <div class="container profile-page" data-profile-id="{{ $user->id }}">
-    <x-student-tabs />
     <div class="profile-cover"></div>
     <div class="profile-avatar">
         @if($user->profile_picture)

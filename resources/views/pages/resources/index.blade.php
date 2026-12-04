@@ -21,7 +21,6 @@
     </div>
 </section>
 <div class="container">
-    <x-student-tabs />
     <livewire:resource-library-browser />
 </div>
 @auth

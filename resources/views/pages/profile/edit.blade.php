@@ -2,7 +2,6 @@
 @section('title','Edit Profile — KONEKTA')
 @section('content')
 <div class="container">
-    <x-student-tabs />
     <div class="card form-card">
         <span class="eyebrow">Student profile</span>
         <h1>Edit profile</h1>

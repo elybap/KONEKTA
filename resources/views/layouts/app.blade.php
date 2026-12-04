@@ -105,6 +105,17 @@
                     @endif
                     <span class="profile-copy"><b>{{ Str::limit(auth()->user()->name,22) }}</b><small>{{ auth()->user()->isAdmin() ? 'ADMIN PROFILE' : auth()->user()->academicLabel() }}</small></span>
                 </a>
+                {{-- Hamburger: opens the workspace drawer defined in student-tabs --}}
+                <button
+                    type="button"
+                    class="icon-button workspace-hamburger"
+                    id="workspace-menu-btn"
+                    aria-label="Open workspace menu"
+                    aria-expanded="false"
+                    aria-controls="workspace-drawer"
+                >
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
                 <form method="POST" action="{{ route('logout') }}" class="logout-form">@csrf<button class="icon-button" type="submit" aria-label="Log out"><span class="material-symbols-outlined">logout</span></button></form>
             @else
                 <a class="button button-ghost" href="{{ route('login') }}">Login</a>
@@ -144,6 +155,9 @@
 </footer>
 @livewireScripts
 @fluxScripts
+@auth
+    <x-student-tabs />
+@endauth
 @stack('scripts')
 </body>
 </html>
