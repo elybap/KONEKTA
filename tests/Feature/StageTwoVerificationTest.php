@@ -109,12 +109,12 @@ class StageTwoVerificationTest extends TestCase
         Notification::fake();
         $user = User::factory()->unverified()->create();
 
-        for ($i = 0; $i < 3; $i++) {
+        for ($i = 0; $i < 6; $i++) {
             $this->post(route('verification.resend'), ['email' => $user->email])->assertRedirect();
         }
         $this->post(route('verification.resend'), ['email' => $user->email])->assertTooManyRequests();
 
-        Notification::assertSentTo($user, QueuedVerifyEmail::class, 3);
+        Notification::assertSentTo($user, QueuedVerifyEmail::class, 6);
     }
 
     public function test_mail_test_command_reports_mail_configuration_and_sends_message(): void

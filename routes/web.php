@@ -41,7 +41,7 @@ Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
     ->middleware('throttle:6,1')
     ->name('verification.verify');
 Route::post('/email/verification/resend', ResendVerificationController::class)
-    ->middleware('throttle:3,10')
+    ->middleware('throttle:6,1')
     ->name('verification.resend');
 
 Route::get('/requests', [HelpRequestController::class,'index'])->name('requests.index');
