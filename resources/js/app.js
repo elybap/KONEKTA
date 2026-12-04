@@ -25,6 +25,17 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(dismiss,5000);
     });
 
+    const showToast=(message,{actionLabel=null,actionHref=null,onAction=null}={})=>{
+        document.getElementById('live-toast')?.remove();
+        const toast=document.createElement('div');
+        toast.id='live-toast';toast.className='toast toast-error';toast.setAttribute('role','alert');toast.setAttribute('aria-live','assertive');
+        const text=document.createElement('span');text.textContent=message;toast.append(text);
+        if(actionLabel&&actionHref){const link=document.createElement('a');link.className='button button-accent button-small';link.href=actionHref;link.textContent=actionLabel;toast.append(link)}
+        if(actionLabel&&onAction){const action=document.createElement('button');action.className='button button-accent button-small';action.type='button';action.textContent=actionLabel;action.addEventListener('click',onAction);toast.append(action)}
+        const close=document.createElement('button');close.className='toast-close';close.type='button';close.setAttribute('aria-label','Dismiss');close.textContent='close';close.addEventListener('click',()=>toast.remove());toast.append(close);
+        document.body.append(toast);setTimeout(()=>toast.remove(),7000);
+    };
+
     const clearFormLoading=(form)=>{
         const button=form.querySelector('[type="submit"]');
         if(!button)return;
@@ -84,17 +95,46 @@ document.addEventListener('DOMContentLoaded', () => {
             if(!button||button.disabled)return;
             const wasLoved=button.getAttribute('aria-pressed')==='true';
             const oldCount=Number(countEl?.textContent||0);
+            const wasDisabled=button.disabled;
+            const token=form.querySelector('[name=_token]')?.value;
+            const setLoved=(loved,count)=>{
+                button.classList.toggle('is-loved',loved);button.setAttribute('aria-pressed',String(loved));
+                if(countEl&&count!==undefined)countEl.textContent=String(count);
+            };
+
             button.classList.toggle('is-loved',!wasLoved);
             button.setAttribute('aria-pressed',String(!wasLoved));
             if(countEl)countEl.textContent=String(Math.max(0,oldCount+(wasLoved?-1:1)));
-            button.classList.add('just-loved');setTimeout(()=>button.classList.remove('just-loved'),220);
+            button.classList.add('just-loved');setTimeout(()=>button.classList.remove('just-loved'),1050);
+            button.disabled=true;button.setAttribute('aria-busy','true');
             try{
-                const response=await fetch(form.action,{method:'POST',headers:{'Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value,'X-Requested-With':'XMLHttpRequest'},body:new FormData(form)});
-                if(!response.ok)throw new Error('Love request failed');
-                const data=await response.json();
-                button.classList.toggle('is-loved',data.loved);button.setAttribute('aria-pressed',String(data.loved));if(countEl)countEl.textContent=data.count;
+                const response=await fetch(form.action,{method:'POST',headers:{'Accept':'application/json','X-CSRF-TOKEN':token||'','X-Requested-With':'XMLHttpRequest'},body:new FormData(form)});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok){
+                    setLoved(wasLoved,oldCount);
+                    if(response.status===401){showToast('Log in to send hearts.',{actionLabel:'Log in',actionHref:form.dataset.loginUrl})}
+                    else if(response.status===403){
+                        showToast('Verify your email to send hearts.',{actionLabel:'Resend verification',onAction:async (action)=>{
+                            action.disabled=true;
+                            try{
+                                const body=new FormData();body.append('_token',token||'');
+                                const resend=await fetch(form.dataset.resendUrl,{method:'POST',headers:{'Accept':'application/json','X-CSRF-TOKEN':token||'','X-Requested-With':'XMLHttpRequest'},body});
+                                showToast(resend.ok?'If mail is configured, a verification link is on its way.':resend.status===429?'Please wait before requesting another verification email.':'Could not resend the verification email.');
+                            }catch(error){showToast('Could not connect to resend the verification email.')}
+                            finally{action.disabled=false}
+                        }});
+                    }else{showToast(data.message||'Your heart could not be saved. Please try again.')}
+                    return;
+                }
+
+                setLoved(Boolean(data.loved),data.count);
+                if(data.owner_love_count!==undefined&&form.dataset.ownerId){
+                    document.querySelectorAll(`.profile-page[data-profile-id="${CSS.escape(form.dataset.ownerId)}"] [data-profile-love-count]`).forEach((count)=>count.textContent=String(data.owner_love_count));
+                }
             }catch(error){
-                button.classList.toggle('is-loved',wasLoved);button.setAttribute('aria-pressed',String(wasLoved));if(countEl)countEl.textContent=String(oldCount);
+                setLoved(wasLoved,oldCount);showToast('Could not connect. Your heart was not saved.');
+            }finally{
+                button.disabled=wasDisabled;button.removeAttribute('aria-busy');
             }
         });
     });

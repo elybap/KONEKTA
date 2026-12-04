@@ -70,10 +70,14 @@ Route::middleware(['auth','verified'])->group(function () {
     Route::get('/students/{user}/edit', [ProfileController::class,'edit'])->name('profile.edit.public');
     Route::put('/profile', [ProfileController::class,'update'])->name('profile.update');
     Route::post('/appreciations', [AppreciationController::class,'store'])->name('appreciations.store');
-    Route::post('/loves/toggle', [LoveController::class,'toggle'])->middleware('throttle:60,1')->name('loves.toggle');
-
     Route::post('/notifications/read-all', function () { auth()->user()->unreadNotifications->markAsRead(); return back(); })->name('notifications.readAll');
 });
+
+// Keep love toggles behind authentication but let the endpoint return a
+// specific JSON verification error instead of the generic verified redirect.
+Route::post('/loves/toggle', [LoveController::class,'toggle'])
+    ->middleware(['auth','throttle:60,1'])
+    ->name('loves.toggle');
 
 Route::post('/contact', [FeedbackController::class,'store'])->middleware('throttle:feedback')->name('contact.store');
 

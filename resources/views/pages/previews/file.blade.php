@@ -1,5 +1,5 @@
-﻿@extends('layouts.app')
-@section('title', $title.' — Preview')
+@extends('layouts.app')
+@section('title', $title.' � Preview')
 @section('content')
 <div class="container preview-page">
     <div class="preview-header">
@@ -16,7 +16,7 @@
             @else
                 <a class="button button-soft" href="{{ route('resources.index') }}">Back</a>
             @endif
-            <a class="button" href="{{ route($downloadRoute,$resource) }}">Download</a>@if(isset($resource->loves_count) && request()->routeIs('resources.*'))<x-heart-button type="resource" :id="$resource->id" :count="$resource->loves_count" :loved="$resource->loved_by_user ?? false" :disabled="auth()->check() && auth()->id() === $resource->user_id" />@endif
+            <a class="button" href="{{ route($downloadRoute,$resource) }}">Download</a>@if(isset($resource->loves_count) && request()->routeIs('resources.*'))<x-heart-button type="resource" :id="$resource->id" :owner-id="$resource->user_id" :count="$resource->loves_count" :loved="$resource->loved_by_user ?? false" :disabled="auth()->check() && auth()->id() === $resource->user_id" />@endif
         </div>
     </div>
 

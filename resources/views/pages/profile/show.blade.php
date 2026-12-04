@@ -1,7 +1,7 @@
 ﻿@extends('layouts.app')
 @section('title', $user->name.' — KONEKTA')
 @section('content')
-<div class="container">
+<div class="container profile-page" data-profile-id="{{ $user->id }}">
     <div class="profile-cover"></div>
     <div class="profile-avatar">
         @if($user->profile_picture)
@@ -27,10 +27,10 @@
             @if(auth()->id() === $user->id)
                 <a class="button button-accent" href="{{ route('profile.edit.public',$user) }}">Edit profile</a>
             @else
-                <x-heart-button type="profile" :id="$user->id" :count="$user->total_loves" :loved="$user->loved_by_user" />
+                <x-heart-button type="profile" :id="$user->id" :owner-id="$user->id" :count="$user->total_loves" :loved="$user->loved_by_user" />
             @endif
         @else
-            <x-heart-button type="profile" :id="$user->id" :count="$user->total_loves" :loved="false" />
+            <x-heart-button type="profile" :id="$user->id" :owner-id="$user->id" :count="$user->total_loves" :loved="false" />
         @endauth
 
         @auth
@@ -44,7 +44,7 @@
         <div class="stat-card"><span class="eyebrow">Posted</span><div class="stat-number">{{ $user->help_requests_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Given</span><div class="stat-number">{{ $user->help_responses_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Shared</span><div class="stat-number">{{ $user->academic_resources_count }}</div></div>
-        <div class="stat-card"><span class="eyebrow">Love</span><div class="stat-number">{{ $user->total_loves }}</div></div>
+        <div class="stat-card"><span class="eyebrow">Love</span><div class="stat-number" data-profile-love-count>{{ $user->total_loves }}</div></div>
     </div>
 
     <h2 style="margin-top:32px">Help requests</h2>
