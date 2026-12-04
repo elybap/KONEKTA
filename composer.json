@@ -52,6 +52,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
+            "@php artisan konekta:dev-check",
             "@php artisan dev"
         ],
         "lint": [
