@@ -60,7 +60,7 @@
                     @else
                         <span class="initials-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>
                     @endif
-                    <span class="profile-copy"><b>{{ Str::limit(auth()->user()->name,22) }}</b><small>@if(auth()->user()->isAdmin())ADMIN PROFILE@elseif(auth()->user()->course || auth()->user()->year_level){{ auth()->user()->course }}@if(auth()->user()->course && auth()->user()->year_level) · @endif{{ auth()->user()->year_level }}@endif</small></span>
+                    <span class="profile-copy"><b>{{ Str::limit(auth()->user()->name,22) }}</b><small>{{ auth()->user()->isAdmin() ? 'ADMIN PROFILE' : trim(collect([auth()->user()->course,auth()->user()->year_level])->filter()->implode(' · ')) }}</small></span>
                 </a>
                 <form method="POST" action="{{ route('logout') }}" class="logout-form">@csrf<button class="icon-button" type="submit" aria-label="Log out"><span class="material-symbols-outlined">logout</span></button></form>
             @else
