@@ -41,17 +41,81 @@ For `php artisan serve`, run it with your PHP 8.4 executable (or ensure `php -v`
 - Node.js and npm
 - MySQL 8.x
 
-## Mailpit setup
+## Email verification and SMTP
 
-Laravel sends verification mail through its built-in SMTP mailer. For local development, configure `.env` with `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`, null username/password/encryption, `MAIL_FROM_ADDRESS="no-reply@konekta.test"`, and `MAIL_FROM_NAME="KONEKTA"`. Mailpit captures these messages; they are not delivered to real inboxes. Open [http://localhost:8025](http://localhost:8025) to inspect them.
+Laravel sends verification notifications using its built-in SMTP mailer. Registration sends a signed link that expires after 60 minutes. Users can request a replacement from the verification notice; resend requests are limited to six per minute. After the link is used, the account is marked verified.
 
-Laragon can provide Mailpit. Otherwise, install the Mailpit binary or use Homebrew, or start it with Docker:
+### Local development with Mailpit
+
+Mailpit captures mail locally; messages do not reach real inboxes. Laragon can provide Mailpit. Otherwise, install the Mailpit binary, install it with Homebrew (`brew install mailpit`), or use Docker:
 
 ```bash
-docker run -d -p 8025:8025 -p 1025:1025 axllent/mailpit
+docker run -d --name konekta-mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
 ```
 
-Set `APP_URL=http://localhost:8000` before running `php artisan serve` so signed verification links use the local application host. For production, set the private `.env` SMTP host, port, username, password, encryption, sender address, and sender name to values supplied by your email provider. Never put production credentials in `.env.example`.
+For a Homebrew or binary installation, start it with `mailpit`. Keep it running while testing. Open [http://localhost:8025](http://localhost:8025) to view captured mail.
+
+Set these values in the private project-root `.env`:
+
+```dotenv
+APP_URL=http://localhost:8000
+MAIL_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_ENCRYPTION=null
+MAIL_FROM_ADDRESS="no-reply@konekta.test"
+MAIL_FROM_NAME="KONEKTA"
+```
+
+Clear cached configuration and start the app:
+
+```bash
+php artisan config:clear
+composer run dev
+```
+
+Register a test student, then check the message recipient and verification link in Mailpit. Open the link using the same host shown in `APP_URL`; for the settings above, that is `http://localhost:8000`.
+
+### Production SMTP
+
+Copy provider values into the private `.env`. These are placeholders, not working credentials:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=your-username
+MAIL_PASSWORD=your-password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=your-sender-address@example.com
+MAIL_FROM_NAME="KONEKTA"
+APP_URL=https://your-production-domain.example
+```
+
+Replace every example value with the provider’s settings. Never commit `.env` or put real credentials in `.env.example`. To change the displayed sender, update `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` in `.env`, run `php artisan config:clear`, and restart the app. Gmail typically requires `MAIL_FROM_ADDRESS` to match the authenticated Gmail account; use an App Password when required by Google.
+
+### Test delivery
+
+Send a test message to a mailbox you can access:
+
+```bash
+php artisan konekta:mail-test recipient@example.com
+```
+
+For Mailpit, look at [http://localhost:8025](http://localhost:8025). For production SMTP, check the recipient inbox and spam folder. The command prints the active mailer, SMTP host and port, message ID, and where to look; it does not print the SMTP password.
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| `ECONNREFUSED` | Start Mailpit and confirm SMTP is listening on `127.0.0.1:1025`, or verify the production SMTP host and port. |
+| Verification link opens the wrong host | Set `APP_URL` to the exact app URL, run `php artisan config:clear`, and register again for a fresh signed link. |
+| No message in Mailpit | Confirm `MAIL_MAILER=smtp`, host `127.0.0.1`, port `1025`, then run `php artisan konekta:mail-test recipient@example.com`. |
+| No message in Gmail or another inbox | Check spam, the SMTP host/port, provider logs, and that the sender address is allowed by the provider. |
+| Gmail reports authentication failure (`535`) | Use the Gmail account as `MAIL_USERNAME` and a Google App Password as `MAIL_PASSWORD` when App Passwords are enabled. Never use or share your normal Google password. |
+| A resend is rejected | Resend is throttled to six requests per minute. Wait a minute before trying again. |
 ## Setup
 
 1. Create the database:
