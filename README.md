@@ -41,72 +41,17 @@ For `php artisan serve`, run it with your PHP 8.4 executable (or ensure `php -v`
 - Node.js and npm
 - MySQL 8.x
 
-## Email with Nodemailer
+## Mailpit setup
 
-Laravel renders each notification and mailable. Its `nodemailer` mailer posts that rendered message to the local Node service, and Nodemailer delivers it over SMTP. The service listens only on `127.0.0.1:3001`; `/health` reports SMTP readiness without exposing credentials. Mailer choice is switchable without code changes.
+Laravel sends verification mail through its built-in SMTP mailer. For local development, configure `.env` with `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`, null username/password/encryption, `MAIL_FROM_ADDRESS="no-reply@konekta.test"`, and `MAIL_FROM_NAME="KONEKTA"`. Mailpit captures these messages; they are not delivered to real inboxes. Open [http://localhost:8025](http://localhost:8025) to inspect them.
 
-### First-time setup
+Laragon can provide Mailpit. Otherwise, install the Mailpit binary or use Homebrew, or start it with Docker:
 
-1. Install the service's pinned packages and create its local, ignored environment file:
-
-   ```powershell
-   npm --prefix mail-service install
-   Copy-Item mail-service/.env.example mail-service/.env
-   ```
-
-2. Generate a private token on your machine:
-
-   ```powershell
-   php -r "echo bin2hex(random_bytes(32));"
-   ```
-
-   Put the generated value in `mail-service/.env` as `MAIL_SERVICE_TOKEN` and in the project root `.env` as `MAIL_SERVICE_TOKEN`. Keep both `.env` files private; both are git-ignored.
-
-3. In the root `.env`, select the transport:
-
-   ```dotenv
-   MAIL_MAILER=nodemailer
-   MAIL_SERVICE_URL=http://127.0.0.1:3001
-   MAIL_SERVICE_TOKEN=the-same-private-token
-   MAIL_FROM_NAME="KONEKTA"
-   MAIL_FROM_ADDRESS=seitichia@gmail.com
-   ```
-
-   Use your actual sender address for Gmail. Never put the generated token or SMTP password in `.env.example`.
-
-### SMTP modes
-
-**Mailpit (local, recommended for development):** In `mail-service/.env`, use `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_SECURE=false`, and leave `SMTP_USER` and `SMTP_PASS` empty. Captured messages do not reach real inboxes. View them at [http://localhost:8025](http://localhost:8025).
-
-**Gmail SMTP:** In `mail-service/.env`, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER=seitichia@gmail.com`, and `SMTP_PASS` to a Gmail App Password. App Passwords require 2-step verification. The `MAIL_FROM_ADDRESS` in the root `.env` is `seitichia@gmail.com` and must match `SMTP_USER` because Gmail rewrites other sender addresses. If port 587 is blocked by a firewall, use port `465` and `SMTP_SECURE=true`.
-
-### Start and test
-
-`composer run dev` first checks for Node.js 20+, npm, and a configured service token. It then starts Laravel's existing development processes (web server, queue listener, and Vite) together with `npm --prefix mail-service start`. The service verifies its SMTP connection at startup. To run only the service, use `npm --prefix mail-service run dev`.
-
-Check service health at [http://127.0.0.1:3001/health](http://127.0.0.1:3001/health). Send a Laravel test message and a direct SMTP test with:
-
-```powershell
-php artisan konekta:mail-test recipient@example.com
-npm --prefix mail-service run test-send -- recipient@example.com
+```bash
+docker run -d -p 8025:8025 -p 1025:1025 axllent/mailpit
 ```
 
-The Laravel command reports the active mailer, Node reachability, SMTP mode/readiness, message ID when available, and where to find the message. For Mailpit, use its web UI; for Gmail, check the recipient inbox and spam folder.
-
-To switch back without code changes, set `MAIL_MAILER=smtp` and configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_TIMEOUT` in the root `.env`; or set `MAIL_MAILER=log` to write messages to `storage/logs/laravel.log`.
-
-### Troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| `ECONNREFUSED` | Start the Node service and, for Mailpit, ensure Laragon Mailpit is running on `127.0.0.1:1025`. |
-| HTTP `401` | The private `MAIL_SERVICE_TOKEN` values in root `.env` and `mail-service/.env` must match. |
-| `EAUTH 535` | Confirm the Gmail address and App Password; regenerate the App Password if needed. |
-| `ETIMEDOUT` or firewall block | Outbound port 587 may be blocked; try Gmail port 465 with `SMTP_SECURE=true`. |
-| Message is missing | Check spam and verify Gmail's sender address matches the authenticated Gmail account. |
-| Gmail daily limit | Personal Gmail sending is limited (often about 500 messages per day); reduce volume or use a mail delivery provider for production. |
-| Queued mail never sends | Run `composer run dev` (it starts Laravel's queue listener) or run `php artisan queue:work` separately. The verification notification is deferred until after the response; other queued jobs need a worker. |
-
+Set `APP_URL=http://localhost:8000` before running `php artisan serve` so signed verification links use the local application host. For production, set the private `.env` SMTP host, port, username, password, encryption, sender address, and sender name to values supplied by your email provider. Never put production credentials in `.env.example`.
 ## Setup
 
 1. Create the database:

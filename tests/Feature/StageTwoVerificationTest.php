@@ -29,7 +29,7 @@ class StageTwoVerificationTest extends TestCase
 
         $this->assertSame('Verify your KONEKTA account', $message->subject);
         $this->assertSame('KONEKTA', $message->from[1]);
-        $this->assertSame('seitichia@gmail.com', $message->from[0]);
+        $this->assertSame(config('mail.from.address'), $message->from[0]);
         $this->assertSame('emails.verify-account', $message->view['html']);
         $this->assertSame('emails.verify-account-text', $message->view['text']);
         $this->assertSame(60, $message->viewData['expiresMinutes']);
