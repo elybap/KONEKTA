@@ -1,6 +1,8 @@
 Welcome to KONEKTA, {{ $name }}!
 
-Thanks for joining our student community. Verify your email address to finish setting up your account:
+Thanks for joining our student community. Verify your email address to finish setting up your account.
+
+VERIFY MY EMAIL:
 
 {{ $url }}
 

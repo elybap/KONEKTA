@@ -46,7 +46,8 @@ class StageTwoVerificationTest extends TestCase
 
         $sent = Mail::mailer('array')->getSymfonyTransport()->messages();
         $email = $sent->first()->getOriginalMessage();
-        $this->assertStringContainsString('Verify my account', $email->getHtmlBody());
+        $this->assertStringContainsString('VERIFY MY EMAIL', $email->getHtmlBody());
+        $this->assertStringContainsString('background:#f5f23a;color:#0a1f55', $email->getHtmlBody());
         $this->assertStringContainsString('expires in 60 minutes', $email->getHtmlBody());
         $this->assertStringContainsString('Verify your email address', $email->getTextBody());
         $this->assertStringContainsString('cid:', $email->getHtmlBody());

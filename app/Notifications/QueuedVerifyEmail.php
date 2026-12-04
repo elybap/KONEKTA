@@ -35,7 +35,7 @@ class QueuedVerifyEmail extends VerifyEmail implements ShouldQueue
         );
 
         $message = (new MailMessage)
-            ->from(config('mail.from.address'), 'KONEKTA')
+            ->from(config('mail.from.address'), config('mail.from.name'))
             ->subject('Verify your KONEKTA account')
             ->view('emails.verify-account', [
                 'url' => $url,
