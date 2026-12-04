@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
                 (int) ($config['timeout'] ?? 8),
             );
         });
+
+        ResetPassword::toMailUsing(
+            fn ($notifiable, string $token) => \App\Mail\PasswordResetMailMessage::make($notifiable, $token),
+        );
 
         \Illuminate\Database\Eloquent\Relations\Relation::morphMap([
             'resource' => \App\Models\AcademicResource::class,

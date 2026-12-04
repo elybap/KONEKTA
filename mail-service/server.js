@@ -79,6 +79,15 @@ function createRateLimiter({ limit = SENDS_PER_WINDOW, windowMs = RATE_WINDOW_MS
   };
 }
 
+function smtpMode(env = process.env) {
+  const host = (env.SMTP_HOST || '127.0.0.1').toLowerCase();
+  const port = Number.parseInt(env.SMTP_PORT || '1025', 10);
+
+  if (port === 1025) return 'Mailpit';
+  if (host === 'smtp.gmail.com' && (port === 465 || port === 587)) return 'Gmail SMTP';
+  return 'SMTP';
+}
+
 function sendJson(response, status, body) {
   response.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -116,11 +125,11 @@ function readJson(request, response) {
   });
 }
 
-function createServer({ transporter, token, logger = console, limiter = createRateLimiter(), smtpReady = () => false }) {
+function createServer({ transporter, token, logger = console, limiter = createRateLimiter(), smtpReady = () => false, mailMode = 'SMTP' }) {
   return http.createServer(async (request, response) => {
     if (request.method === 'GET' && request.url === '/health') {
       const smtp = Boolean(smtpReady());
-      sendJson(response, 200, { ok: smtp, smtp });
+      sendJson(response, 200, { ok: smtp, smtp, mode: mailMode });
       return;
     }
 
@@ -218,7 +227,7 @@ function start() {
   }
 
   let ready = false;
-  const server = createServer({ transporter: transport, token, smtpReady: () => ready });
+  const server = createServer({ transporter: transport, token, smtpReady: () => ready, mailMode: smtpMode(process.env) });
   server.listen(listenPort, '127.0.0.1', () => {
     transport.verify().then(() => {
       ready = true;
@@ -236,4 +245,4 @@ function start() {
 
 if (require.main === module) start();
 
-module.exports = { BODY_LIMIT, ATTACHMENT_LIMIT, createRateLimiter, createServer, safeTokenMatch, validatePayload };
+module.exports = { BODY_LIMIT, ATTACHMENT_LIMIT, createRateLimiter, createServer, safeTokenMatch, smtpMode, validatePayload };

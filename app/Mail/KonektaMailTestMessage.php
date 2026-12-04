@@ -19,6 +19,10 @@ class KonektaMailTestMessage extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.mail-test');
+        return new Content(
+            view: 'emails.mail-test-html',
+            text: 'emails.mail-test-text',
+            with: ['logoPath' => public_path('images/brand/logo-mark-hands-source.png')],
+        );
     }
 }
