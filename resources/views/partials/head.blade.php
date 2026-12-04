@@ -8,6 +8,10 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:image" content="{{ asset('images/brand/social-card.png') }}">
+<meta property="og:image:alt" content="KONEKTA — Connect. Collaborate. Help Each Other.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ asset('images/brand/social-card.png') }}">
 
 @fonts
 

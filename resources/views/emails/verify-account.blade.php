@@ -4,7 +4,7 @@
 <body style="margin:0;background:#f4f9ff;color:#0a1f55;font-family:Arial,Helvetica,sans-serif;line-height:1.6">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f9ff;padding:32px 12px"><tr><td align="center">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #c9d8f4;border-radius:20px;overflow:hidden">
-        <tr><td align="center" style="padding:32px 24px 16px"><img src="{{ $message->embed($logoPath) }}" width="64" height="64" alt="KONEKTA" style="display:block;border:0"><div style="font-size:19px;font-weight:800;letter-spacing:1px;margin-top:8px">KONEKTA</div></td></tr>
+        <tr><td align="center" style="padding:32px 24px 16px"><img src="{{ $message->embed($logoPath) }}" width="76" height="76" alt="KONEKTA helping hands" style="display:block;border:0"><div style="font-size:19px;font-weight:800;letter-spacing:1px;margin-top:8px">KONEKTA</div></td></tr>
         <tr><td style="padding:8px 32px 36px"><h1 style="font-size:25px;line-height:1.25;text-align:center;margin:0 0 18px">Welcome to KONEKTA, {{ $name }}!</h1>
             <p>Thanks for joining our student community. Please verify your email address to finish setting up your account.</p>
             <p style="text-align:center;margin:28px 0"><a href="{{ $url }}" style="display:inline-block;padding:15px 26px;border-radius:999px;background:#1f5fe0;color:#fff;text-decoration:none;font-weight:700">Verify my account</a></p>
