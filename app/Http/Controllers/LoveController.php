@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\AcademicResource;
 use App\Models\Love;
 use App\Models\User;
+use App\Notifications\LoveReceivedNotification;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class LoveController extends Controller
 {
@@ -37,7 +39,7 @@ class LoveController extends Controller
         }
 
         try {
-            [$loved, $count, $ownerLoveCount] = DB::transaction(function () use ($request, $model) {
+            [$loved, $count, $ownerLoveCount, $owner, $resourceTitle] = DB::transaction(function () use ($request, $model) {
                 $love = Love::query()
                     ->where('user_id', $request->user()->id)
                     ->where('lovable_type', $request->lovable_type)
@@ -61,8 +63,9 @@ class LoveController extends Controller
                     ? $this->profileLoveCount($model)
                     : Love::where('lovable_type', 'resource')->where('lovable_id', $model->id)->count();
                 $owner = $model instanceof User ? $model : $model->user;
+                $resourceTitle = $model instanceof AcademicResource ? $model->title : null;
 
-                return [$loved, $count, $this->profileLoveCount($owner)];
+                return [$loved, $count, $this->profileLoveCount($owner), $owner, $resourceTitle];
             });
         } catch (QueryException $exception) {
             $sqlState = $exception->errorInfo[0] ?? (string) $exception->getCode();
@@ -81,6 +84,35 @@ class LoveController extends Controller
                 'count' => $count,
                 'owner_love_count' => $ownerLoveCount,
             ]);
+        }
+
+        // Fire love notification after transaction succeeds, only on a new love
+        // (not on removal), and never when the actor loves their own content.
+        if ($loved && isset($owner) && $owner instanceof User && $owner->id !== $request->user()->id) {
+            try {
+                // Avoid duplicate notifications: check if an identical unread
+                // notification already exists before dispatching another.
+                $alreadyNotified = $owner->notifications()
+                    ->whereNull('read_at')
+                    ->where('type', LoveReceivedNotification::class)
+                    ->whereJsonContains('data->sender_id', $request->user()->id)
+                    ->whereJsonContains('data->lovable_type', $request->lovable_type)
+                    ->exists();
+
+                if (! $alreadyNotified) {
+                    $owner->notify(new LoveReceivedNotification(
+                        $request->user(),
+                        $request->lovable_type,
+                        $resourceTitle ?? null,
+                    ));
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Love notification failed.', [
+                    'owner_id'  => $owner->id,
+                    'sender_id' => $request->user()->id,
+                    'error'     => $e->getMessage(),
+                ]);
+            }
         }
 
         return back()->with('success', $loved ? 'Loved.' : 'Love removed.');

@@ -87,6 +87,12 @@ Route::middleware(['auth','verified'])->group(function () {
     Route::put('/profile', [ProfileController::class,'update'])->name('profile.update');
     Route::post('/appreciations', [AppreciationController::class,'store'])->name('appreciations.store');
     Route::post('/notifications/read-all', function () { auth()->user()->unreadNotifications->markAsRead(); return back(); })->name('notifications.readAll');
+    Route::patch('/notifications/{id}/read', function (string $id) {
+        $notification = auth()->user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+        $link = $notification->data['link'] ?? null;
+        return $link ? redirect($link) : back();
+    })->name('notifications.markRead');
 });
 
 // Keep love toggles behind authentication but let the endpoint return a

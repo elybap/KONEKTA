@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAcademicResourceRequest;
 use App\Models\AcademicResource;
+use App\Notifications\SharedFileActivityNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -71,6 +72,10 @@ class AcademicResourceController extends Controller
             \Illuminate\Support\Facades\Log::warning('Missing academic resource file', ['resource_id'=>$resource->id]);
             return view('pages.previews.unavailable', ['title'=>$resource->title,'backUrl'=>route('resources.index')]);
         }
+
+        // Notify the resource owner when someone else views it
+        $this->notifyFileOwner($resource, 'viewed');
+
         $safe=['application/pdf','image/png','image/jpeg','text/plain'];
         $mime=$resource->mime_type;
         $extension = strtolower(pathinfo($resource->original_file_name ?? '', PATHINFO_EXTENSION));
@@ -111,6 +116,10 @@ class AcademicResourceController extends Controller
             \Illuminate\Support\Facades\Log::warning('Missing academic resource file for download', ['resource_id'=>$resource->id]);
             return view('pages.previews.unavailable', ['title'=>$resource->title,'backUrl'=>route('resources.index')]);
         }
+
+        // Notify the resource owner when someone else downloads it
+        $this->notifyFileOwner($resource, 'downloaded');
+
         return Storage::disk('private')->download($resource->file_path,$resource->original_file_name,['X-Content-Type-Options'=>'nosniff']);
     }
 
@@ -118,6 +127,44 @@ class AcademicResourceController extends Controller
     {
         Gate::authorize('delete',$resource); Storage::disk('private')->delete($resource->file_path); $resource->delete();
         return back()->with('success','Resource deleted.');
+    }
+
+    private function notifyFileOwner(AcademicResource $resource, string $action): void
+    {
+        $actor = auth()->user();
+        if (! $actor) {
+            return;
+        }
+
+        $owner = $resource->user;
+        if (! $owner || $owner->id === $actor->id) {
+            return; // Never notify the actor about their own file
+        }
+
+        try {
+            // Throttle: skip if an identical unread notification from this actor
+            // for this resource was sent in the last 24 hours.
+            $recentlySent = $owner->notifications()
+                ->whereNull('read_at')
+                ->where('type', SharedFileActivityNotification::class)
+                ->whereJsonContains('data->actor_id', $actor->id)
+                ->whereJsonContains('data->resource_id', $resource->id)
+                ->whereJsonContains('data->action', $action)
+                ->where('created_at', '>=', now()->subDay())
+                ->exists();
+
+            if (! $recentlySent) {
+                $owner->notify(new SharedFileActivityNotification($actor, $resource, $action));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('File activity notification failed.', [
+                'owner_id'    => $owner->id,
+                'actor_id'    => $actor->id,
+                'resource_id' => $resource->id,
+                'action'      => $action,
+                'error'       => $e->getMessage(),
+            ]);
+        }
     }
 
     private function createPresentationPreview(AcademicResource $resource): void

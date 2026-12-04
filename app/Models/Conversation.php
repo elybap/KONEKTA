@@ -118,25 +118,22 @@ class Conversation extends Model
         $latestId = $this->messages()->max('id');
         $now = now();
 
-        $updated = DB::table('conversation_user')
-            ->where('conversation_id', $this->id)
-            ->where('user_id', $user->id)
-            ->update([
-                'last_read_at' => $now,
-                'last_read_message_id' => $latestId,
-                'updated_at' => $now,
-            ]);
-
-        if ($updated === 0) {
-            DB::table('conversation_user')->insert([
-                'conversation_id' => $this->id,
-                'user_id' => $user->id,
-                'last_read_at' => $now,
-                'last_read_message_id' => $latestId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-        }
+        // Use upsert so a row that already exists (even with NULL read fields)
+        // is updated rather than causing a duplicate-entry violation.
+        DB::table('conversation_user')->upsert(
+            [
+                [
+                    'conversation_id' => $this->id,
+                    'user_id'         => $user->id,
+                    'last_read_at'    => $now,
+                    'last_read_message_id' => $latestId,
+                    'created_at'      => $now,
+                    'updated_at'      => $now,
+                ],
+            ],
+            ['conversation_id', 'user_id'],          // unique key columns
+            ['last_read_at', 'last_read_message_id', 'updated_at'] // columns to update on conflict
+        );
     }
 
     public static function findOrCreateBetween(User $userA, User $userB): self

@@ -52,19 +52,49 @@
         <div class="header-actions">
             @auth
                 <a class="button button-accent header-cta" href="{{ route('requests.index') }}"><span>Ask for Help</span></a>
-                <div class="notification-wrap">
+                    <div class="notification-wrap">
                     <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel">
                         <span class="material-symbols-outlined">notifications</span>
-                        @if(auth()->user()->unreadNotifications->count())<span class="notification-dot"></span>@endif
+                        @if(auth()->user()->unreadNotifications->count())
+                            <span class="notification-dot" aria-label="{{ auth()->user()->unreadNotifications->count() }} unread notifications"></span>
+                        @endif
                     </button>
-                    <div class="notification-panel" id="notification-panel">
-                        <div class="panel-heading"><b>Notifications</b><span>{{ auth()->user()->unreadNotifications->count() }} unread</span></div>
-                        @forelse(auth()->user()->notifications()->latest()->take(8)->get() as $notification)
-                            <p class="notification-item {{ $notification->read_at ? '' : 'is-unread' }}">{{ $notification->data['message'] ?? 'New update' }}</p>
+                    <div class="notification-panel" id="notification-panel" role="dialog" aria-label="Notifications">
+                        <div class="panel-heading">
+                            <b>Notifications</b>
+                            <span class="notification-unread-label">{{ auth()->user()->unreadNotifications->count() }} unread</span>
+                        </div>
+                        @forelse(auth()->user()->notifications()->latest()->take(10)->get() as $notification)
+                            @php
+                                $data = $notification->data ?? [];
+                                $link = $data['link'] ?? null;
+                                $isUnread = is_null($notification->read_at);
+                                $icon = match($data['type'] ?? '') {
+                                    'love_received' => 'favorite',
+                                    'shared_file_activity' => 'description',
+                                    default => 'notifications',
+                                };
+                                $isLove = ($data['type'] ?? '') === 'love_received';
+                            @endphp
+                            <form method="POST" action="{{ route('notifications.markRead', $notification->id) }}" class="notification-read-form">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="notification-item {{ $isUnread ? 'is-unread' : '' }}">
+                                    <span class="notif-icon material-symbols-outlined {{ $isLove ? 'notif-love' : '' }}">{{ $icon }}</span>
+                                    <span class="notif-body">
+                                        <span class="notif-message">{{ $data['message'] ?? 'New update' }}</span>
+                                        <span class="notif-time">{{ $notification->created_at?->diffForHumans() }}</span>
+                                    </span>
+                                    @if($isUnread)<span class="notif-dot" aria-label="Unread"></span>@endif
+                                </button>
+                            </form>
                         @empty
-                            <p class="notification-item">You're all caught up.</p>
+                            <div class="notification-empty">
+                                <span class="material-symbols-outlined">notifications_none</span>
+                                <p>You're all caught up.</p>
+                            </div>
                         @endforelse
-                        <form method="POST" action="{{ route('notifications.readAll') }}">@csrf<button class="button button-soft button-small" type="submit">Mark all read</button></form>
+                        <form method="POST" action="{{ route('notifications.readAll') }}">@csrf<button class="button button-soft button-small notification-read-all" type="submit">Mark all read</button></form>
                     </div>
                 </div>
                 <a class="profile-chip" href="{{ route('profile.show',auth()->user()) }}" aria-label="Open profile">

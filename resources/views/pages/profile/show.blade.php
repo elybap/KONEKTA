@@ -18,10 +18,10 @@
             <h1 style="font-size:clamp(2rem,5vw,3.25rem);margin-bottom:6px">{{ $user->name }}</h1>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px">
                 <span class="lab">{{ $user->academicLabel() }}</span>
-                <span class="connection-count-pill">
+                <a class="connection-count-pill" href="{{ route('profile.show', $user) }}#connections" aria-label="View connections">
                     <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px">diversity_3</span>
                     <span>{{ $connectionsCount }} Connected {{ Str::plural('Student', $connectionsCount) }}</span>
-                </span>
+                </a>
             </div>
             @if($user->bio)
                 <p style="margin-bottom:0">{{ $user->bio }}</p>
@@ -45,11 +45,85 @@
     </div>
 
     <div class="grid g4" style="margin-top:20px">
-        <div class="stat-card"><span class="eyebrow">Connections</span><div class="stat-number">{{ $connectionsCount }}</div><small class="lab">Connected {{ Str::plural('Student', $connectionsCount) }}</small></div>
-        <div class="stat-card"><span class="eyebrow">Posted</span><div class="stat-number">{{ $user->help_requests_count }}</div></div>
-        <div class="stat-card"><span class="eyebrow">Given</span><div class="stat-number">{{ $user->help_responses_count }}</div></div>
-        <div class="stat-card"><span class="eyebrow">Shared · Love</span><div class="stat-number">{{ $user->academic_resources_count }} · <span data-profile-love-count>{{ $user->total_loves }}</span></div></div>
+        <div class="stat-card"><span class="eyebrow">Posted</span><div class="stat-number">{{ $user->help_requests_count }}</div><small class="lab">Help Requests</small></div>
+        <div class="stat-card"><span class="eyebrow">Given</span><div class="stat-number">{{ $user->help_responses_count }}</div><small class="lab">Responses</small></div>
+        <div class="stat-card"><span class="eyebrow">Shared</span><div class="stat-number">{{ $user->academic_resources_count }}</div><small class="lab">Resources</small></div>
+        <div class="stat-card"><span class="eyebrow">Love</span><div class="stat-number" data-profile-love-count>{{ $user->total_loves }}</div><small class="lab">Received</small></div>
     </div>
+
+    {{-- ——— Dedicated Shared Files card ——— --}}
+    <section class="shared-files-card" aria-label="Shared files" style="margin-top:24px">
+        <div class="shared-files-header">
+            <div>
+                <span class="eyebrow">Resources</span>
+                <h2 style="margin-bottom:0">Shared Files</h2>
+            </div>
+            <span class="shared-files-count-badge">{{ $user->academic_resources_count }} {{ Str::plural('file', $user->academic_resources_count) }}</span>
+        </div>
+
+        @if($resources->isNotEmpty())
+            <div class="grid g3" style="margin-top:18px">
+                @foreach($resources as $resource)
+                    @php
+                        $ext = strtolower(pathinfo($resource->original_file_name ?? '', PATHINFO_EXTENSION));
+                        $iconMap = [
+                            'pdf'  => ['icon'=>'picture_as_pdf','color'=>'#E44'],
+                            'doc'  => ['icon'=>'article','color'=>'#1A73E8'],
+                            'docx' => ['icon'=>'article','color'=>'#1A73E8'],
+                            'ppt'  => ['icon'=>'slideshow','color'=>'#C55A11'],
+                            'pptx' => ['icon'=>'slideshow','color'=>'#C55A11'],
+                            'xls'  => ['icon'=>'table_chart','color'=>'#1E8449'],
+                            'xlsx' => ['icon'=>'table_chart','color'=>'#1E8449'],
+                            'png'  => ['icon'=>'image','color'=>'#7E57C2'],
+                            'jpg'  => ['icon'=>'image','color'=>'#7E57C2'],
+                            'jpeg' => ['icon'=>'image','color'=>'#7E57C2'],
+                        ];
+                        $fileIcon = $iconMap[$ext] ?? ['icon'=>'insert_drive_file','color'=>'var(--primary)'];
+                    @endphp
+                    <div class="shared-file-card">
+                        <div class="shared-file-icon" style="background:{{ $fileIcon['color'] }}22;color:{{ $fileIcon['color'] }}">
+                            <span class="material-symbols-outlined">{{ $fileIcon['icon'] }}</span>
+                        </div>
+                        <div class="shared-file-meta">
+                            <strong class="shared-file-name">{{ $resource->title }}</strong>
+                            @if($resource->description)
+                                <p class="shared-file-desc">{{ Str::limit($resource->description, 72) }}</p>
+                            @endif
+                            <div class="shared-file-info">
+                                @if($resource->original_file_name)
+                                    <span class="lab shared-file-type">{{ strtoupper($ext) }}</span>
+                                @endif
+                                @if($resource->file_size)
+                                    <span class="shared-file-size">{{ number_format($resource->file_size / 1024, 0) }} KB</span>
+                                @endif
+                                <span class="shared-file-date">{{ $resource->created_at?->format('M j, Y') }}</span>
+                            </div>
+                        </div>
+                        @auth
+                            <div class="shared-file-actions">
+                                <a class="button button-soft button-small" href="{{ route('resources.preview', $resource) }}" title="View file">
+                                    <span class="material-symbols-outlined">visibility</span>
+                                    <span>View</span>
+                                </a>
+                                <a class="button button-ghost button-small" href="{{ route('resources.download', $resource) }}" title="Download file">
+                                    <span class="material-symbols-outlined">download</span>
+                                </a>
+                            </div>
+                        @else
+                            <div class="shared-file-actions">
+                                <a class="button button-soft button-small" href="{{ route('login') }}">Login to view</a>
+                            </div>
+                        @endauth
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="shared-files-empty">
+                <span class="material-symbols-outlined">folder_open</span>
+                <p>No shared files yet. When this student shares resources, they will appear here.</p>
+            </div>
+        @endif
+    </section>
 
     <div class="subtabs-bar" role="tablist" aria-label="Profile sections" data-profile-tabs>
         <button type="button" role="tab" aria-selected="true" class="subtab-button is-active" data-profile-tab="all">All Activity</button>

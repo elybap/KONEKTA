@@ -172,3 +172,80 @@ html.dark .hero-card,html.dark .cta-copy,html.dark .stat-card,html.dark .highlig
   .settings-nav{flex-direction:row;overflow-x:auto}
   .settings-nav a{white-space:nowrap}
 }
+
+/* ============================================================
+   NOTIFICATION PANEL — enhanced items
+   ============================================================ */
+.notification-panel{width:min(380px,calc(100vw - 32px))}
+.notification-unread-label{font-size:11px;color:var(--muted)}
+.notification-item{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 0;margin:0;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;font-size:13px;color:var(--ink)}
+.notification-item.is-unread{font-weight:700}
+.notification-item:last-of-type{border-bottom:0}
+.notification-read-form{display:block;margin:0}
+.notif-icon{font-size:20px;flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--surface-soft);color:var(--primary);display:grid;place-items:center}
+.notif-love{background:#FFF2F0;color:var(--alert-coral)}
+.notif-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.notif-message{display:block;overflow-wrap:anywhere;line-height:1.4}
+.notif-time{font-size:11px;color:var(--muted);font-weight:500}
+.notif-dot{width:8px;height:8px;border-radius:50%;background:var(--alert-coral);flex:0 0 8px;margin-top:6px}
+.notification-empty{padding:20px;text-align:center;color:var(--muted)}
+.notification-empty .material-symbols-outlined{font-size:36px;display:block;margin:0 auto 8px}
+.notification-empty p{margin:0;font-size:13px}
+.notification-read-all{margin-top:12px;width:100%}
+
+/* ============================================================
+   CONNECTION COUNT PILL — make it a link
+   ============================================================ */
+a.connection-count-pill{text-decoration:none}
+a.connection-count-pill:hover{background:var(--surface-soft);color:var(--primary)}
+
+/* ============================================================
+   SUBTABS — prevent horizontal overflow, wrap gracefully
+   ============================================================ */
+.subtabs-bar{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:4px}
+.subtabs-bar::-webkit-scrollbar{display:none}
+@media(max-width:620px){
+  .subtabs-bar{flex-wrap:wrap}
+  .subtab-button{flex:1 1 auto;min-width:0;justify-content:center}
+}
+
+/* ============================================================
+   WORKSPACE TABS — clamp to available width, no overflow
+   ============================================================ */
+.workspace-tabs-shell{overflow:hidden}
+.workspace-tab{flex-shrink:1;min-width:0}
+.workspace-tab span:not(.material-symbols-outlined):not(.nav-badge){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ============================================================
+   PROFILE PAGE — avatar / name alignment fix
+   ============================================================ */
+.profile-page .profile-avatar{flex:0 0 112px}
+@media(max-width:600px){
+  .profile-page .profile-cover{height:120px}
+  .profile-page .profile-avatar{width:80px;height:80px;margin:-40px 0 0 16px;font-size:22px}
+}
+
+/* ============================================================
+   SHARED FILES CARD
+   ============================================================ */
+.shared-files-card{background:var(--surface-card);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 10px 30px rgba(10,31,85,.06)}
+.shared-files-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.shared-files-count-badge{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:var(--surface-soft);color:var(--primary);font:800 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.shared-file-card{display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(10,31,85,.05);min-width:0}
+.shared-file-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto}
+.shared-file-icon .material-symbols-outlined{font-size:26px}
+.shared-file-meta{flex:1;min-width:0}
+.shared-file-name{font-size:14px;font-weight:700;display:block;overflow-wrap:anywhere;line-height:1.3}
+.shared-file-desc{margin:4px 0 0;font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.shared-file-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.shared-file-info .lab{margin:0}
+.shared-file-size,.shared-file-date{font-size:11px;color:var(--muted);font-weight:600}
+.shared-file-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid rgba(201,216,244,.5)}
+.shared-files-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:32px;text-align:center;color:var(--muted);border:1px dashed #AFCB87;border-radius:16px;margin-top:16px;background:linear-gradient(135deg,rgba(123,224,58,.08),rgba(245,242,58,.08)),rgba(255,255,255,.8)}
+.shared-files-empty .material-symbols-outlined{font-size:40px;opacity:.55}
+.shared-files-empty p{margin:0;font-size:14px}
+
+@media(max-width:860px){
+  .shared-files-card{padding:18px}
+  .shared-file-card{padding:14px}
+}
