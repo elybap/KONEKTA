@@ -8,6 +8,7 @@ use App\Models\HelpRequest;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class DemoSeeder extends Seeder
 {
@@ -52,17 +53,19 @@ class DemoSeeder extends Seeder
             if ($req->status === 'open') $req->update(['status'=>'in_progress']);
         }
 
-        $resources = [
-            ['Calculus Quick Notes','Notes','demo/calculus.pdf','text/plain'],
-            ['Physics Midterm Reviewer','Reviewers','demo/physics.pdf','text/plain'],
-            ['Intro to Python Slides','Presentations','demo/python.txt','text/plain'],
-            ['Essay Writing Guide','Study Guides','demo/essay.txt','text/plain'],
-            ['Chem Practice Set','Practice Activities','demo/chem.txt','text/plain'],
-            ['Study Schedule Template','Other Materials','demo/schedule.txt','text/plain'],
-        ];
-        foreach ($resources as $i=>$r) {
-            AcademicResource::create(['user_id'=>$created[$i]->id,'title'=>$r[0],'description'=>'A shared demo learning resource for students.','category'=>$r[1],'file_path'=>$r[2],'original_file_name'=>basename($r[2]),'mime_type'=>$r[3],'file_size'=>1024]);
-        }
+        $path='academic-resources/demo-study-guide.txt';
+        $contents="KONEKTA Demo Study Guide\n\nTopics: study planning, notes review, and peer collaboration.\n";
+        Storage::disk('private')->put($path,$contents);
+        AcademicResource::create([
+            'user_id'=>$created[0]->id,
+            'title'=>'KONEKTA Demo Study Guide',
+            'description'=>'A demo text guide for organizing study sessions and sharing notes.',
+            'category'=>'Study Guides',
+            'file_path'=>$path,
+            'original_file_name'=>'konekta-demo-study-guide.txt',
+            'mime_type'=>'text/plain',
+            'file_size'=>strlen($contents),
+        ]);
 
         Appreciation::create(['sender_id'=>$created[1]->id,'recipient_id'=>$maria->id,'message'=>'Your explanation saved my quiz!','help_request_id'=>$reqModels[0]->id]);
         Appreciation::create(['sender_id'=>$created[3]->id,'recipient_id'=>$maria->id,'message'=>'Great reviewer, so clear.']);
