@@ -59,9 +59,9 @@
     <h2 style="margin-top:32px">Shared resources</h2>
     <div class="grid g3">
         @forelse($resources as $resource)
-            <x-ticket-card tab="{{ $resource->category }}" tone="ticket-lime">
-                <h3>{{ $resource->title }}</h3>
-                <p class="resource-description">{{ filled($resource->description) ? Str::limit($resource->description,160) : 'No description yet' }}</p>
+            <x-ticket-card tab="{{ $resource->category }}" tone="ticket-lime" class="resource-mini-card">
+                <div class="resource-card-heading"><span class="material-symbols-outlined" aria-hidden="true">description</span><h3>{{ $resource->title }}</h3></div>
+                <p>{{ filled($resource->description) ? $resource->description : 'No description yet' }}</p>
                 @auth
                     @if(auth()->id() === $resource->user_id || auth()->user()->isAdmin())
                         @if(auth()->user()->isAdmin())
