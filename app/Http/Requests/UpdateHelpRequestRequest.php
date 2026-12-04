@@ -10,7 +10,7 @@ class UpdateHelpRequestRequest extends FormRequest
     /**
      * Determine if the user is authorized to make this request.
      */
-    public function authorize(): bool { return $this->user()?->can('update', $this->route('help_request')) ?? false; }
+    public function authorize(): bool { return $this->user()?->can('update', $this->route('helpRequest')) ?? false; }
     public function rules(): array
     {
         return [

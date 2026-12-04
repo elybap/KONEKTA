@@ -160,9 +160,11 @@ class ConnectionService
             'id' => (string) Str::uuid(),
             'type' => 'App\\Notifications\\ConnectionNotification',
             'data' => [
-                'message' => $message,
-                'actor_id' => $actor->id,
+                'type'       => 'connection',
+                'message'    => $message,
+                'actor_id'   => $actor->id,
                 'actor_name' => $actor->name,
+                'link'       => route('profile.show', $actor),
             ],
             'read_at' => null,
         ]);
