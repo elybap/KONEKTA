@@ -40,6 +40,10 @@
                     <a class="nav-link {{ request()->routeIs('admin.*') ? 'is-active' : '' }}" href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.*')) aria-current="page" @endif>Admin</a>
                 @endif
             @endauth
+            @guest
+                <a class="nav-link mobile-auth-link" href="{{ route('login') }}">Login</a>
+                <a class="nav-link mobile-auth-link" href="{{ route('register') }}">Join KONEKTA</a>
+            @endguest
         </nav>
         <div class="header-actions">
             @auth

@@ -77,4 +77,14 @@ class StageEightVerificationTest extends TestCase
             $this->assertDatabaseCount('loves', 1);
         }
     }
+
+    public function test_admin_profile_displays_administrator_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'course' => null]);
+
+        $this->get(route('profile.show', $admin))
+            ->assertOk()
+            ->assertSee('Administrator profile')
+            ->assertSeeText('Administrator');
+    }
 }

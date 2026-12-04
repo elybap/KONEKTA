@@ -13,10 +13,10 @@
 
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center">
         <div>
-            <span class="eyebrow">Student profile</span>
+            <span class="eyebrow">{{ $user->isAdmin() ? 'Administrator profile' : 'Student profile' }}</span>
             <h1 style="font-size:clamp(2rem,5vw,3.25rem)">{{ $user->name }}</h1>
             <span class="lab">
-                {{ $user->course ?: 'Student' }}
+                {{ $user->isAdmin() ? 'Administrator' : ($user->course ?: 'Student') }}
                 @if($user->year_level) · {{ $user->year_level }} Year @endif
                 @if($user->section) · Section {{ $user->section }} @endif
             </span>
