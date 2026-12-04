@@ -25,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Database\Eloquent\Relations\Relation::morphMap([
+            'resource' => \App\Models\AcademicResource::class,
+            'profile' => \App\Models\User::class,
+        ]);
         $this->configureDefaults();
         RateLimiter::for('uploads', fn ($request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('feedback', fn ($request) => Limit::perMinute(5)->by($request->ip()));

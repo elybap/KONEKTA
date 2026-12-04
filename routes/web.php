@@ -4,6 +4,7 @@ use App\Http\Controllers\AcademicResourceController;
 use App\Http\Controllers\AppreciationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\LoveController;
 use App\Http\Controllers\HelpRequestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\AdminController;
@@ -58,6 +59,7 @@ Route::middleware(['auth','verified'])->group(function () {
     Route::get('/students/{user}/edit', [ProfileController::class,'edit'])->name('profile.edit.public');
     Route::put('/profile', [ProfileController::class,'update'])->name('profile.update');
     Route::post('/appreciations', [AppreciationController::class,'store'])->name('appreciations.store');
+    Route::post('/loves/toggle', [LoveController::class,'toggle'])->middleware('throttle:60,1')->name('loves.toggle');
 
     Route::post('/notifications/read-all', function () { auth()->user()->unreadNotifications->markAsRead(); return back(); })->name('notifications.readAll');
 });

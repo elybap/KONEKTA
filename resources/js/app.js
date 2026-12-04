@@ -44,6 +44,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const fileHint=document.getElementById('file-hint');
     fileInput?.addEventListener('change',()=>{const file=fileInput.files?.[0];if(!file){fileHint&&(fileHint.textContent='');return;}const mb=(file.size/1024/1024).toFixed(2);fileHint&&(fileHint.textContent=`${file.name} · ${mb} MB${file.size>10*1024*1024?' · exceeds 10 MB limit':''}`)});
 
+    document.querySelectorAll('.love-toggle-form').forEach((form)=>{
+        form.addEventListener('submit',async (event)=>{
+            event.preventDefault();
+            const button=form.querySelector('.heart-button');
+            const countEl=form.querySelector('.heart-count');
+            if(!button||button.disabled)return;
+            const wasLoved=button.getAttribute('aria-pressed')==='true';
+            const oldCount=Number(countEl?.textContent||0);
+            button.classList.toggle('is-loved',!wasLoved);
+            button.setAttribute('aria-pressed',String(!wasLoved));
+            if(countEl)countEl.textContent=String(Math.max(0,oldCount+(wasLoved?-1:1)));
+            button.classList.add('just-loved');setTimeout(()=>button.classList.remove('just-loved'),220);
+            try{
+                const response=await fetch(form.action,{method:'POST',headers:{'Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value,'X-Requested-With':'XMLHttpRequest'},body:new FormData(form)});
+                if(!response.ok)throw new Error('Love request failed');
+                const data=await response.json();
+                button.classList.toggle('is-loved',data.loved);button.setAttribute('aria-pressed',String(data.loved));if(countEl)countEl.textContent=data.count;
+            }catch(error){
+                button.classList.toggle('is-loved',wasLoved);button.setAttribute('aria-pressed',String(wasLoved));if(countEl)countEl.textContent=String(oldCount);
+            }
+        });
+    });
+
     document.querySelectorAll('dialog').forEach((dialog)=>{
         dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
         dialog.addEventListener('close',()=>dialog.classList.remove('dialog-open','drawer-open'));

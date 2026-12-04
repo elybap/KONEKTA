@@ -12,6 +12,7 @@ class AcademicResource extends Model
     protected $fillable = ['user_id', 'title', 'description', 'category', 'file_path', 'original_file_name', 'mime_type', 'file_size'];
 
     public function user() { return $this->belongsTo(User::class); }
+    public function loves() { return $this->morphMany(Love::class, 'lovable'); }
 
     protected static function booted(): void
     {

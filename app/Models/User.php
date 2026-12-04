@@ -54,6 +54,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function academicResources() { return $this->hasMany(AcademicResource::class); }
     public function sentAppreciations() { return $this->hasMany(Appreciation::class, 'sender_id'); }
     public function receivedAppreciations() { return $this->hasMany(Appreciation::class, 'recipient_id'); }
+    public function profileLoves() { return $this->morphMany(Love::class, 'lovable'); }
+    public function loves() { return $this->hasMany(Love::class); }
     public function isAdmin(): bool { return $this->role === 'admin'; }
 
     public function sendEmailVerificationNotification(): void

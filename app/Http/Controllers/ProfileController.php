@@ -10,9 +10,11 @@ class ProfileController extends Controller
 {
     public function show(User $user)
     {
-        $user->loadCount(['helpRequests','helpResponses','academicResources','receivedAppreciations']);
+        $user->loadCount(['helpRequests','helpResponses','academicResources','receivedAppreciations','profileLoves']);
+        $user->setAttribute('loved_by_user', auth()->check() ? $user->profileLoves()->where('user_id',auth()->id())->exists() : false);
+        $user->setAttribute('total_loves', $user->profile_loves_count + \App\Models\Love::where('lovable_type','resource')->whereIn('lovable_id',$user->academicResources()->select('id'))->count());
         $requests=$user->helpRequests()->withCount('responses')->latest()->take(6)->get();
-        $resources=$user->academicResources()->latest()->take(6)->get();
+        $resources=$user->academicResources()->withCount('loves')->withExists(['loves'=>fn($q)=>$q->where('user_id',auth()->id())])->latest()->take(6)->get();
         $appreciations=$user->receivedAppreciations()->with('sender')->latest()->get();
         return view('pages.profile.show',compact('user','requests','resources','appreciations'));
     }

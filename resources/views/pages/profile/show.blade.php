@@ -22,12 +22,19 @@
                 <a class="button button-accent" href="{{ route('profile.edit.public',$user) }}">Edit profile</a>
             @endif
         @endauth
+        @if(auth()->check() && auth()->id() !== $user->id)
+            <x-heart-button type="profile" :id="$user->id" :count="$user->total_loves" :loved="$user->loved_by_user" />
+        @elseif(auth()->guest())
+            <x-heart-button type="profile" :id="$user->id" :count="$user->total_loves" :loved="false" />
+        @else
+            <div class="heart-button" aria-label="Your received profile and resource loves" aria-disabled="true"><span class="material-symbols-outlined">favorite</span><span class="heart-count">{{ $user->total_loves }}</span></div>
+        @endif
     </div>
     <div class="grid g4" style="margin-top:20px">
         <div class="stat-card"><span class="eyebrow">Posted</span><div class="stat-number">{{ $user->help_requests_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Given</span><div class="stat-number">{{ $user->help_responses_count }}</div></div>
         <div class="stat-card"><span class="eyebrow">Shared</span><div class="stat-number">{{ $user->academic_resources_count }}</div></div>
-        <div class="stat-card"><span class="eyebrow">Love</span><div class="stat-number">{{ $user->received_appreciations_count }}</div></div>
+        <div class="stat-card"><span class="eyebrow">Love</span><div class="stat-number">{{ $user->total_loves }}</div></div>
     </div>
     <h2 style="margin-top:32px">Help requests</h2>
     <div class="grid g2">
@@ -42,7 +49,7 @@
         @forelse($resources as $resource)
             <x-ticket-card tab="{{ $resource->category }}" tone="ticket-lime">
                 <h3>{{ $resource->title }}</h3>
-                <p class="resource-description">{{ filled($resource->description) ? Str::limit($resource->description,160) : 'No description yet' }}</p>
+                <p class="resource-description">{{ filled($resource->description) ? Str::limit($resource->description,160) : 'No description yet' }}</p><x-heart-button type="resource" :id="$resource->id" :count="$resource->loves_count" :loved="($resource->loves_exists ?? false)" :disabled="auth()->check() && auth()->id() === $resource->user_id" />
                 @auth
                     @if(auth()->id() === $resource->user_id || auth()->user()->isAdmin())
                         @if(auth()->user()->isAdmin())

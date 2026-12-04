@@ -12,7 +12,7 @@ class AcademicResourceController extends Controller
 {
     public function index(Request $request)
     {
-        $resources=AcademicResource::query()->with('user')->when($request->search,fn($q,$s)=>$q->where(fn($x)=>$x->where('title','like',"%{$s}%")->orWhere('description','like',"%{$s}%")))->when($request->category,fn($q,$c)=>$q->where('category',$c))->latest()->paginate(12)->withQueryString();
+        $resources=AcademicResource::query()->with('user')->withCount('loves')->withExists(['loves'=>fn($q)=>$q->where('user_id',auth()->id())])->when($request->search,fn($q,$s)=>$q->where(fn($x)=>$x->where('title','like',"%{$s}%")->orWhere('description','like',"%{$s}%")))->when($request->category,fn($q,$c)=>$q->where('category',$c))->latest()->paginate(12)->withQueryString();
         return view('pages.resources.index',compact('resources'));
     }
 
@@ -42,6 +42,8 @@ class AcademicResourceController extends Controller
     public function preview(AcademicResource $resource)
     {
         Gate::authorize('view',$resource);
+        $resource->loadCount('loves');
+        $resource->setAttribute('loved_by_user', auth()->check() ? $resource->loves()->where('user_id',auth()->id())->exists() : false);
         if (!Storage::disk('private')->exists($resource->file_path)) {
             \Illuminate\Support\Facades\Log::warning('Missing academic resource file', ['resource_id'=>$resource->id]);
             return view('pages.previews.unavailable', ['title'=>$resource->title,'backUrl'=>route('resources.index')]);

@@ -12,7 +12,13 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $users=User::query()->when($request->search,fn($q,$s)=>$q->where(fn($x)=>$x->where('name','like',"%{$s}%")->orWhere('email','like',"%{$s}%")))->when($request->role,fn($q,$role)=>$q->where('role',$role))->when($request->filled('active'),fn($q)=>$q->where('is_active',(bool)$request->boolean('active')))->latest()->paginate(15)->withQueryString();
+        $users=User::query()->withCount(['profileLoves','academicResources'])->when($request->search,fn($q,$s)=>$q->where(fn($x)=>$x->where('name','like',"%{$s}%")->orWhere('email','like',"%{$s}%")))->when($request->role,fn($q,$role)=>$q->where('role',$role))->when($request->filled('active'),fn($q)=>$q->where('is_active',(bool)$request->boolean('active')))->latest()->paginate(15)->withQueryString();
+        $users->getCollection()->transform(function ($user) {
+            $resourceIds=$user->academicResources()->pluck('id');
+            $resourceLoveCount=\App\Models\Love::where('lovable_type','resource')->whereIn('lovable_id',$resourceIds)->count();
+            $user->setAttribute('admin_love_count',$user->profile_loves_count+$resourceLoveCount);
+            return $user;
+        });
         return view('pages.admin.users.index',compact('users'));
     }
 
