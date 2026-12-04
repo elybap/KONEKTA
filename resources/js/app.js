@@ -25,6 +25,23 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(dismiss,5000);
     });
 
+    const fullscreenButtons=document.querySelectorAll('[data-fullscreen-target]');
+    fullscreenButtons.forEach((button)=>{
+        button.addEventListener('click',async()=>{
+            const target=document.getElementById(button.dataset.fullscreenTarget);
+            const fallback=button.dataset.fullscreenFallback;
+            try{
+                if(target?.requestFullscreen){await target.requestFullscreen();return;}
+            }catch(error){/* Fall back to the browser's PDF viewer. */}
+            if(fallback)window.open(fallback,'_blank','noopener');
+        });
+    });
+    document.addEventListener('fullscreenchange',()=>{
+        fullscreenButtons.forEach((button)=>{
+            button.textContent=document.fullscreenElement?.id===button.dataset.fullscreenTarget?'Exit full screen':'Open full screen';
+        });
+    });
+
     const showToast=(message,{actionLabel=null,actionHref=null,onAction=null}={})=>{
         document.getElementById('live-toast')?.remove();
         const toast=document.createElement('div');

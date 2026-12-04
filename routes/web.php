@@ -49,6 +49,7 @@ Route::get('/requests/{helpRequest}', [HelpRequestController::class,'show'])->na
 Route::get('/resources', [AcademicResourceController::class,'index'])->name('resources.index');
 Route::get('/resources/{resource}/preview', [AcademicResourceController::class,'preview'])->middleware('auth')->name('resources.preview');
 Route::get('/resources/{resource}/preview-inline', [AcademicResourceController::class,'previewInline'])->middleware('auth')->name('resources.preview.inline');
+Route::get('/resources/{resource}/presentation-preview-inline', [AcademicResourceController::class,'presentationPreviewInline'])->middleware('auth')->name('resources.presentation-preview.inline');
 Route::get('/students/{user}', [ProfileController::class,'show'])->name('profile.show');
 
 Route::middleware(['auth','verified'])->group(function () {

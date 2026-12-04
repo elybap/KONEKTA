@@ -1,5 +1,5 @@
-@extends('layouts.app')
-@section('title', $title.' — Preview')
+ï»¿@extends('layouts.app')
+@section('title', $title.' - Preview')
 @section('content')
 <div class="container preview-page">
     <div class="preview-header">
@@ -16,7 +16,14 @@
             @else
                 <a class="button button-soft" href="{{ route('resources.index') }}">Back</a>
             @endif
-            <a class="button" href="{{ route($downloadRoute,$resource) }}">Download</a>@if(isset($resource->loves_count) && request()->routeIs('resources.*'))<x-heart-button type="resource" :id="$resource->id" :owner-id="$resource->user_id" :count="$resource->loves_count" :loved="$resource->loved_by_user ?? false" :disabled="auth()->check() && auth()->id() === $resource->user_id" />@endif
+            @if($kind === 'pdf')
+                <a class="button button-soft" href="{{ $previewUrl }}" target="_blank" rel="noopener">Open in new tab</a>
+                <button class="button button-soft" type="button" data-fullscreen-target="pdf-preview" data-fullscreen-fallback="{{ $previewUrl }}">Open full screen</button>
+            @endif
+            <a class="button" href="{{ route($downloadRoute,$resource) }}">Download</a>
+            @if(isset($resource->loves_count) && request()->routeIs('resources.*'))
+                <x-heart-button type="resource" :id="$resource->id" :owner-id="$resource->user_id" :count="$resource->loves_count" :loved="$resource->loved_by_user ?? false" :disabled="auth()->check() && auth()->id() === $resource->user_id" />
+            @endif
         </div>
     </div>
 
@@ -43,11 +50,16 @@
     @endif
 
     @if($kind === 'pdf')
-        <iframe class="file-preview" src="{{ $previewUrl }}" title="PDF preview"></iframe>
+        <div class="pdf-preview-shell">
+            <iframe id="pdf-preview" class="file-preview file-preview-pdf" src="{{ $previewUrl }}" title="PDF preview" allowfullscreen></iframe>
+            <p class="pdf-preview-fallback">If the PDF does not appear in your browser, <a class="button button-soft button-small" href="{{ $previewUrl }}" target="_blank" rel="noopener">Open PDF</a></p>
+        </div>
     @elseif($kind === 'image')
         <div class="file-preview file-preview-image"><img src="{{ $previewUrl }}" alt="Preview of {{ $title }}"></div>
     @elseif($kind === 'text')
         <pre class="file-preview file-preview-text">{{ $content }}</pre>
+    @elseif(isset($previewMessage))
+        <x-empty-state title="Presentation preview unavailable" :message="$previewMessage" />
     @else
         <x-empty-state title="Preview not available for this file type" message="This file type cannot be previewed safely in the browser. Use Download to open it." />
     @endif

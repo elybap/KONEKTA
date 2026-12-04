@@ -6,7 +6,11 @@ use App\Http\Requests\StoreAcademicResourceRequest;
 use App\Models\AcademicResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+use Throwable;
 
 class AcademicResourceController extends Controller
 {
@@ -21,7 +25,26 @@ class AcademicResourceController extends Controller
         $file=$request->file('file');
         $path=$file->store('academic-resources','private');
         $resource=AcademicResource::create(['user_id'=>$request->user()->id,'title'=>$request->title,'description'=>$request->description,'category'=>$request->category,'file_path'=>$path,'original_file_name'=>$file->getClientOriginalName(),'mime_type'=>$file->getMimeType(),'file_size'=>$file->getSize()]);
+        $this->createPresentationPreview($resource);
         return redirect()->route('resources.index')->with('success','Resource uploaded.');
+    }
+
+    public function presentationPreviewInline(AcademicResource $resource)
+    {
+        Gate::authorize('view',$resource);
+        $path = $resource->presentationPreviewPath();
+        $disk = Storage::disk('private');
+        if (!$path || !$disk->exists($path)) abort(404);
+
+        $stream = $disk->readStream($path);
+        $filename = pathinfo($resource->original_file_name, PATHINFO_FILENAME).'.pdf';
+
+        return response()->stream(fn () => fpassthru($stream), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.str_replace(['"','\\'],['',''],basename($filename)).'"',
+            'Content-Security-Policy' => 'sandbox',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function previewInline(AcademicResource $resource)
@@ -50,10 +73,30 @@ class AcademicResourceController extends Controller
         }
         $safe=['application/pdf','image/png','image/jpeg','text/plain'];
         $mime=$resource->mime_type;
+        $extension = strtolower(pathinfo($resource->original_file_name ?? '', PATHINFO_EXTENSION));
+        if (in_array($extension, ['ppt','pptx'], true)) {
+            $previewPath = $resource->presentationPreviewPath();
+            if ($previewPath && Storage::disk('private')->exists($previewPath)) {
+                return view('pages.previews.file', [
+                    'kind' => 'pdf', 'resource' => $resource, 'title' => $resource->title,
+                    'downloadRoute' => 'resources.download',
+                    'previewUrl' => route('resources.presentation-preview.inline', $resource).'#view=FitH&toolbar=1&navpanes=0',
+                ]);
+            }
+
+            $previewMessage = $this->sofficePath()
+                ? 'A PDF preview could not be generated for this presentation on upload. Download the original file to view it.'
+                : 'Slide previews are unavailable because LibreOffice is not installed on this server. Download the original presentation to view it.';
+
+            return view('pages.previews.file', [
+                'kind' => 'unsupported', 'resource' => $resource, 'title' => $resource->title,
+                'downloadRoute' => 'resources.download', 'previewMessage' => $previewMessage,
+            ]);
+        }
         if (!in_array($mime,$safe,true)) return view('pages.previews.file', ['kind'=>'unsupported','resource'=>$resource,'title'=>$resource->title,'downloadRoute'=>'resources.download']);
         if ($mime==='text/plain') return view('pages.previews.file', ['kind'=>'text','resource'=>$resource,'title'=>$resource->title,'downloadRoute'=>'resources.download','content'=>Storage::disk('private')->get($resource->file_path)]);
         if ($mime==='image/png'||$mime==='image/jpeg') return view('pages.previews.file', ['kind'=>'image','resource'=>$resource,'title'=>$resource->title,'downloadRoute'=>'resources.download','previewUrl'=>route('resources.preview.inline',$resource)]);
-        if ($mime==='application/pdf') return view('pages.previews.file', ['kind'=>'pdf','resource'=>$resource,'title'=>$resource->title,'downloadRoute'=>'resources.download','previewUrl'=>route('resources.preview.inline',$resource)]);
+        if ($mime==='application/pdf') return view('pages.previews.file', ['kind'=>'pdf','resource'=>$resource,'title'=>$resource->title,'downloadRoute'=>'resources.download','previewUrl'=>route('resources.preview.inline',$resource).'#view=FitH&toolbar=1&navpanes=0']);
         $filename=$resource->original_file_name;
         $stream=Storage::disk('private')->readStream($resource->file_path);
         $headers=['Content-Type'=>$mime,'Content-Disposition'=>'inline; filename="'.str_replace(['"','\\'],['',''],basename($filename)).'"','X-Content-Type-Options'=>'nosniff'];
@@ -75,5 +118,46 @@ class AcademicResourceController extends Controller
     {
         Gate::authorize('delete',$resource); Storage::disk('private')->delete($resource->file_path); $resource->delete();
         return back()->with('success','Resource deleted.');
+    }
+
+    private function createPresentationPreview(AcademicResource $resource): void
+    {
+        $previewPath = $resource->presentationPreviewPath();
+        if (!$previewPath) return;
+
+        $soffice = $this->sofficePath();
+        $disk = Storage::disk('private');
+        if (!$soffice || config('filesystems.disks.private.driver') !== 'local') return;
+
+        $disk->makeDirectory('presentation-previews');
+        $outputDirectory = $disk->path('presentation-previews');
+        $source = $disk->path($resource->file_path);
+
+        try {
+            $process = new Process([$soffice, '--headless', '--convert-to', 'pdf', '--outdir', $outputDirectory, $source]);
+            $process->setTimeout(90);
+            $process->run();
+
+            if (!$process->isSuccessful() || !$disk->exists($previewPath) || $disk->size($previewPath) < 1) {
+                $disk->delete($previewPath);
+                Log::warning('LibreOffice failed to create a presentation preview', [
+                    'resource_id' => $resource->id,
+                    'error' => trim($process->getErrorOutput()),
+                ]);
+            }
+        } catch (Throwable $exception) {
+            $disk->delete($previewPath);
+            Log::warning('Presentation preview conversion failed', [
+                'resource_id' => $resource->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+    }
+
+    private function sofficePath(): ?string
+    {
+        $finder = new ExecutableFinder();
+
+        return $finder->find('soffice') ?: $finder->find('libreoffice');
     }
 }
