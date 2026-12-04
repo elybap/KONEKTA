@@ -25,13 +25,40 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(dismiss,5000);
     });
 
+    const clearFormLoading=(form)=>{
+        const button=form.querySelector('[type="submit"]');
+        if(!button)return;
+        button.disabled=false;
+        button.classList.remove('button-loading');
+        button.querySelectorAll('.spinner').forEach((spinner)=>spinner.remove());
+        form.classList.remove('is-submitting');
+    };
+
+    // Browsers may restore a submitted document from the back/forward cache.
+    // Clear pending UI before the restored page is shown.
+    window.addEventListener('pageshow',()=>{
+        document.querySelectorAll('form').forEach((form)=>{
+            if(form.classList.contains('is-submitting')||form.querySelector('.button-loading'))clearFormLoading(form);
+        });
+    });
+
     document.querySelectorAll('form').forEach((form)=>{
-        form.addEventListener('submit',()=>{
+        form.addEventListener('submit',(event)=>{
+            // Love forms submit through fetch and manage their own pending state.
+            // The generic native-form loader must not disable their button first.
+            if(form.matches('.love-toggle-form'))return;
             const button=form.querySelector('[type="submit"]');
             if(!button||button.disabled)return;
             button.disabled=true;button.classList.add('button-loading');
+            form.classList.add('is-submitting');
             const label=button.querySelector('.button-label')||button;
-            if(!label.querySelector?.('.spinner')){const spinner=document.createElement('span');spinner.className='spinner';spinner.setAttribute('aria-hidden','true');label.prepend(spinner)}
+            let spinner=label.querySelector('.spinner');
+            if(!spinner){spinner=document.createElement('span');spinner.className='spinner';spinner.setAttribute('aria-hidden','true');spinner.hidden=true;label.prepend(spinner)}
+            spinner.hidden=false;
+
+            // If another submit listener cancels navigation, restore the control
+            // after all listeners have had a chance to call preventDefault().
+            queueMicrotask(()=>{if(event.defaultPrevented)clearFormLoading(form)});
         });
     });
 
