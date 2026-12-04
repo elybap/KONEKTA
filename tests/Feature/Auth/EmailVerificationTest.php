@@ -37,6 +37,15 @@ class EmailVerificationTest extends TestCase
         $response = $this->actingAs($user)->get(route('appearance.edit'));
 
         $response->assertRedirect(route('verification.notice'));
+        $this->get(route('profile.edit'))->assertRedirect(route('verification.notice'));
+    }
+
+    public function test_verified_users_can_access_the_dashboard_and_profile_settings(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+        $this->get(route('profile.edit'))->assertOk();
     }
 
     public function test_email_can_be_verified(): void

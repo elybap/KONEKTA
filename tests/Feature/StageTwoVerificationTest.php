@@ -118,6 +118,16 @@ class StageTwoVerificationTest extends TestCase
         Notification::assertSentTo($user, QueuedVerifyEmail::class, 6);
     }
 
+    public function test_resend_does_not_send_to_an_already_verified_user(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->post(route('verification.resend'), ['email' => $user->email])->assertRedirect();
+
+        Notification::assertNothingSent();
+    }
+
     public function test_mail_test_command_reports_mail_configuration_and_sends_message(): void
     {
         Mail::fake();
