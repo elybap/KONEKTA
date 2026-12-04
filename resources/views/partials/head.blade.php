@@ -5,9 +5,8 @@
     {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
 </title>
 
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
 <meta property="og:image" content="{{ asset('images/brand/social-card.png') }}">
 <meta property="og:image:alt" content="KONEKTA — Connect. Collaborate. Help Each Other.">
 <meta name="twitter:card" content="summary_large_image">

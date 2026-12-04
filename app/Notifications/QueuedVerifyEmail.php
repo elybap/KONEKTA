@@ -40,13 +40,13 @@ class QueuedVerifyEmail extends VerifyEmail implements ShouldQueue
             ->view('emails.verify-account', [
                 'url' => $url,
                 'name' => $notifiable->name,
-                'logoPath' => public_path('images/brand/logo-mark-hands-source.png'),
+                'logoPath' => public_path('images/brand/logo-mark.png'),
                 'expiresMinutes' => Config::get('auth.verification.expire', 60),
             ])
             ->text('emails.verify-account-text', [
                 'url' => $url,
                 'name' => $notifiable->name,
-                'logoPath' => public_path('images/brand/logo-mark-hands-source.png'),
+                'logoPath' => public_path('images/brand/logo-mark.png'),
                 'expiresMinutes' => Config::get('auth.verification.expire', 60),
             ]);
 

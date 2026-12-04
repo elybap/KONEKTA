@@ -23,13 +23,13 @@ class PasswordResetMailMessage
             ->view('emails.password-reset', [
                 'url' => $url,
                 'name' => $notifiable->name,
-                'logoPath' => public_path('images/brand/logo-mark-hands-source.png'),
+                'logoPath' => public_path('images/brand/logo-mark.png'),
                 'expiresMinutes' => $expiresMinutes,
             ])
             ->text('emails.password-reset-text', [
                 'url' => $url,
                 'name' => $notifiable->name,
-                'logoPath' => public_path('images/brand/logo-mark-hands-source.png'),
+                'logoPath' => public_path('images/brand/logo-mark.png'),
                 'expiresMinutes' => $expiresMinutes,
             ]);
     }

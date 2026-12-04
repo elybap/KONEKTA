@@ -11,7 +11,7 @@
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #c9d8f4;border-radius:20px;overflow:hidden">
             <tr><td align="center" style="padding:32px 24px 16px">
                 @if(!empty($logoPath))
-                    <img src="{{ $message->embed($logoPath) }}" width="76" height="76" alt="KONEKTA helping hands" style="display:block;border:0">
+                    <img src="{{ $message->embed($logoPath) }}" width="150" height="109" alt="KONEKTA" style="display:block;width:96px;height:auto;border:0;mix-blend-mode:multiply">
                 @endif
                 <div style="font-size:19px;font-weight:800;letter-spacing:1px;margin-top:8px">KONEKTA</div>
             </td></tr>

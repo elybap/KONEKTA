@@ -6,8 +6,7 @@
     <meta name="theme-color" content="#1F5FE0">
     <title>@yield('title','KONEKTA — Connect. Collaborate. Help Each Other.')</title>
     <meta name="description" content="KONEKTA is a student peer-support and academic collaboration community.">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
     <meta property="og:image" content="{{ asset('images/brand/social-card.png') }}">
     <meta property="og:image:alt" content="KONEKTA — Connect. Collaborate. Help Each Other.">
@@ -23,7 +22,7 @@
 <body>
 <div class="page-progress" id="page-progress" aria-hidden="true"></div>
 <div class="page-loader" id="page-loader" role="status" aria-label="Loading KONEKTA">
-    <div class="loader-inner"><img src="{{ asset('images/brand/logo-mark.svg') }}" alt="" class="loader-mark"><span>KONEKTA</span></div>
+    <div class="loader-inner"><img src="{{ asset('images/brand/logo-mark-3x.png') }}" alt="KONEKTA" width="150" height="109" decoding="async" class="loader-mark"><span>KONEKTA</span></div>
 </div>
 <header class="glass-header">
     <div class="header-inner">
