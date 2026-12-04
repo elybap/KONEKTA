@@ -41,21 +41,23 @@ For `php artisan serve`, run it with your PHP 8.4 executable (or ensure `php -v`
 - Node.js and npm
 - MySQL 8.x
 
-## Email verification and SMTP
+## Switching between Mailpit and real SMTP
 
-Laravel sends verification notifications using its built-in SMTP mailer. Registration sends a signed link that expires after 60 minutes. Users can request a replacement from the verification notice; resend requests are limited to six per minute. After the link is used, the account is marked verified.
+Laravel sends verification notifications synchronously through its built-in SMTP mailer. The SMTP timeout is 10 seconds. Delivery failures are logged without the exception message or credentials and the page shows a friendly retry message. Verification mail does not need a queue worker; other database-queued jobs may need one.
 
-### Local development with Mailpit
+After every `.env` mail setting change, run `php artisan config:clear` and restart the app.
 
-Mailpit captures mail locally; messages do not reach real inboxes. Laragon can provide Mailpit. Otherwise, install the Mailpit binary, install it with Homebrew (`brew install mailpit`), or use Docker:
+### Mode A: local Mailpit
+
+Mailpit captures mail and never delivers it to real inboxes. Laragon may provide Mailpit. Otherwise install the Mailpit binary, use Homebrew (`brew install mailpit`), or start Docker:
 
 ```bash
 docker run -d --name konekta-mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
 ```
 
-For a Homebrew or binary installation, start it with `mailpit`. Keep it running while testing. Open [http://localhost:8025](http://localhost:8025) to view captured mail.
+Start an installed binary with `mailpit`. Keep it running while developing. Its inbox is [http://localhost:8025](http://localhost:8025), and SMTP listens on `127.0.0.1:1025`.
 
-Set these values in the private project-root `.env`:
+Use this in the private project-root `.env`:
 
 ```dotenv
 APP_URL=http://localhost:8000
@@ -65,57 +67,72 @@ MAIL_PORT=1025
 MAIL_USERNAME=null
 MAIL_PASSWORD=null
 MAIL_ENCRYPTION=null
+MAIL_TIMEOUT=10
 MAIL_FROM_ADDRESS="no-reply@konekta.test"
 MAIL_FROM_NAME="KONEKTA"
 ```
 
-Clear cached configuration and start the app:
+### Mode B: Gmail real delivery
 
-```bash
-php artisan config:clear
-composer run dev
-```
+Turn on [2-Step Verification](https://myaccount.google.com/security) for the Gmail account, then create an App Password at [Google App passwords](https://myaccount.google.com/apppasswords). Google only offers App Passwords when 2-Step Verification is enabled, and some account types may not show the option. Use the 16-character App Password, remove its display spaces, and never use your normal Gmail password. Never share or commit the App Password.
 
-Register a test student, then check the message recipient and verification link in Mailpit. Open the link using the same host shown in `APP_URL`; for the settings above, that is `http://localhost:8000`.
-
-### Production SMTP
-
-Copy provider values into the private `.env`. These are placeholders, not working credentials:
+Put these values in the private `.env`, replacing the placeholders with your Gmail address and App Password:
 
 ```dotenv
+APP_URL=http://localhost:8000
 MAIL_MAILER=smtp
-MAIL_HOST=smtp.example.com
+MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
-MAIL_USERNAME=your-username
-MAIL_PASSWORD=your-password
+MAIL_USERNAME=your-full-gmail-address@gmail.com
+MAIL_PASSWORD=your-16-character-app-password-without-spaces
 MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=your-sender-address@example.com
+MAIL_TIMEOUT=10
+MAIL_FROM_ADDRESS=your-full-gmail-address@gmail.com
 MAIL_FROM_NAME="KONEKTA"
-APP_URL=https://your-production-domain.example
 ```
 
-Replace every example value with the provider’s settings. Never commit `.env` or put real credentials in `.env.example`. To change the displayed sender, update `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` in `.env`, run `php artisan config:clear`, and restart the app. Gmail typically requires `MAIL_FROM_ADDRESS` to match the authenticated Gmail account; use an App Password when required by Google.
+The From address must match the authenticated Gmail address or a verified alias; Gmail may rewrite or reject other senders. Port `587` uses STARTTLS. If your provider requires implicit SSL, configure its documented port and `MAIL_ENCRYPTION=ssl` (commonly port `465`).
 
-### Test delivery
+### Other SMTP providers
 
-Send a test message to a mailbox you can access:
+Use the same `MAIL_MAILER=smtp`, `MAIL_TIMEOUT=10`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` keys. Replace the host, port, encryption, username, and password with the provider’s current SMTP credentials. Providers generally require a verified sender or domain before they will deliver to real inboxes.
+
+| Provider | Host and port | Username and password |
+| --- | --- | --- |
+| [Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP) | `smtp-relay.brevo.com`, `587`, `MAIL_ENCRYPTION=tls` | `MAIL_USERNAME` is the SMTP login shown in Brevo; `MAIL_PASSWORD` is an SMTP key. |
+| [Mailtrap sandbox](https://docs.mailtrap.io/email-sandbox/setup) | `sandbox.smtp.mailtrap.io`, `2525` | Use the sandbox username and password shown in Mailtrap. This is for testing, not real inbox delivery. |
+| Mailtrap sending | Use the SMTP host and port shown in the Email Sending domain settings | Use the SMTP credentials shown there; configure a verified sender/domain. |
+| [Resend SMTP](https://resend.com/docs/send-with-smtp) | `smtp.resend.com`, `587`, `MAIL_ENCRYPTION=tls` | `MAIL_USERNAME=resend`; `MAIL_PASSWORD` is an API key. |
+| [SendGrid SMTP](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/integrating-with-the-smtp-api) | `smtp.sendgrid.net`, `587`, `MAIL_ENCRYPTION=tls` | `MAIL_USERNAME=apikey`; `MAIL_PASSWORD` is a SendGrid API key. |
+
+Plan availability and sending limits vary by provider and can change. Check each provider’s dashboard for current limits and its sender/domain verification requirements.
+
+### Switch sender and test delivery
+
+To change the displayed sender, update `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` in `.env`, clear config, and restart the app. For Gmail, the sender must match the authenticated address or a verified alias.
+
+Send a test message to an inbox you can access:
 
 ```bash
 php artisan konekta:mail-test recipient@example.com
 ```
 
-For Mailpit, look at [http://localhost:8025](http://localhost:8025). For production SMTP, check the recipient inbox and spam folder. The command prints the active mailer, SMTP host and port, message ID, and where to look; it does not print the SMTP password.
+The command reports the mailer, SMTP host/port, message ID, and where to look; it does not display the SMTP password. Check Mailpit for Mode A or the real recipient’s inbox and spam folder for Mode B. A successful SMTP acceptance confirms the provider accepted the message, not that it reached the inbox.
 
 ### Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| `ECONNREFUSED` | Start Mailpit and confirm SMTP is listening on `127.0.0.1:1025`, or verify the production SMTP host and port. |
-| Verification link opens the wrong host | Set `APP_URL` to the exact app URL, run `php artisan config:clear`, and register again for a fresh signed link. |
-| No message in Mailpit | Confirm `MAIL_MAILER=smtp`, host `127.0.0.1`, port `1025`, then run `php artisan konekta:mail-test recipient@example.com`. |
-| No message in Gmail or another inbox | Check spam, the SMTP host/port, provider logs, and that the sender address is allowed by the provider. |
-| Gmail reports authentication failure (`535`) | Use the Gmail account as `MAIL_USERNAME` and a Google App Password as `MAIL_PASSWORD` when App Passwords are enabled. Never use or share your normal Google password. |
-| A resend is rejected | Resend is throttled to six requests per minute. Wait a minute before trying again. |
+| `ECONNREFUSED` | Start Mailpit and check `127.0.0.1:1025`, or verify the SMTP host and port in `.env`. |
+| `535 authentication failed` | Recheck the username and password. Gmail requires an App Password, not the normal account password; remove spaces from the App Password. Provider SMTP keys may differ from API login passwords. |
+| `from address not allowed` | Verify the sender or domain with the provider. For Gmail, use the authenticated Gmail address or a verified alias. |
+| Messages go to spam | Check SPF, DKIM, DMARC, sender reputation, and the recipient’s spam folder. Follow the provider’s domain-authentication instructions. |
+| Verification link opens the wrong host | Make `APP_URL` match the browser host exactly (`http://localhost:8000` or `http://127.0.0.1:8000`), run `php artisan config:clear`, and request a fresh link. |
+| New settings appear ignored | Run `php artisan config:clear` after every `.env` change and restart `composer run dev` / the app process. |
+| Other queued jobs do not run | Verification mail is synchronous and needs no worker. For jobs using the database queue, run `composer run dev` or `php artisan queue:work`. |
+| Resend fails | The page shows a friendly retry message. Check `storage/logs/laravel.log` for the safe failure record, then run `php artisan konekta:mail-test recipient@example.com`. |
+
+Production credentials belong only in private `.env` files. `.env.example` contains placeholders and examples only.
 ## Setup
 
 1. Create the database:

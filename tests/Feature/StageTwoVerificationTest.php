@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\KonektaMailTestMessage;
 use App\Models\User;
-use App\Notifications\QueuedVerifyEmail;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class StageTwoVerificationTest extends TestCase
     public function test_verification_email_has_branded_content_and_a_temporary_signed_url(): void
     {
         $user = User::factory()->unverified()->create();
-        $notification = new QueuedVerifyEmail();
+        $notification = new VerifyEmailNotification();
         $message = $notification->toMail($user);
 
         $this->assertSame('Verify your KONEKTA account', $message->subject);
@@ -34,7 +35,7 @@ class StageTwoVerificationTest extends TestCase
         $this->assertSame('emails.verify-account-text', $message->view['text']);
         $this->assertSame(60, $message->viewData['expiresMinutes']);
         $this->assertTrue(URL::hasValidSignature(Request::create($message->viewData['url'])));
-        $this->assertSame('deferred', $notification->connection);
+        $this->assertFalse($notification instanceof \Illuminate\Contracts\Queue\ShouldQueue);
     }
 
     public function test_verification_email_html_and_plain_text_views_render(): void
@@ -42,7 +43,7 @@ class StageTwoVerificationTest extends TestCase
         config(['mail.default' => 'array']);
         $user = User::factory()->unverified()->create();
 
-        Notification::sendNow($user, new QueuedVerifyEmail());
+        Notification::sendNow($user, new VerifyEmailNotification());
 
         $sent = Mail::mailer('array')->getSymfonyTransport()->messages();
         $email = $sent->first()->getOriginalMessage();
@@ -115,7 +116,7 @@ class StageTwoVerificationTest extends TestCase
         }
         $this->post(route('verification.resend'), ['email' => $user->email])->assertTooManyRequests();
 
-        Notification::assertSentTo($user, QueuedVerifyEmail::class, 6);
+        Notification::assertSentTo($user, VerifyEmailNotification::class, 6);
     }
 
     public function test_resend_does_not_send_to_an_already_verified_user(): void
@@ -126,6 +127,48 @@ class StageTwoVerificationTest extends TestCase
         $this->post(route('verification.resend'), ['email' => $user->email])->assertRedirect();
 
         Notification::assertNothingSent();
+    }
+
+    public function test_authenticated_resend_shows_delivery_success_for_the_account_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+        $this->actingAs($user)->get(route('verification.notice'))->assertOk();
+
+        $this->actingAs($user)
+            ->post(route('verification.send'))
+            ->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('verification_delivery', 'sent');
+
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSeeText('Verification email sent to '.$user->email.'. Check your inbox and spam folder.');
+    }
+
+    public function test_mailer_failure_shows_safe_retry_message_and_logs_no_secret(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $secret = 'SMTP_PASS=private-test-value';
+        Log::spy();
+        Mail::shouldReceive('mailer')->once()->andThrow(new \RuntimeException($secret));
+        $this->actingAs($user)->get(route('verification.notice'))->assertOk();
+
+        $this->actingAs($user)
+            ->post(route('verification.send'))
+            ->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('verification_delivery', 'failed');
+
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSeeText('We couldn’t send your verification email right now. Please retry in a moment.')
+            ->assertDontSee($secret);
+
+        Log::shouldHaveReceived('warning')->once()->with(
+            'Verification email delivery failed.',
+            \Mockery::on(fn (array $context) => $context['user_id'] === $user->id
+                && $context['exception_class'] === \RuntimeException::class
+                && ! array_key_exists('exception', $context)),
+        );
     }
 
     public function test_mail_test_command_reports_mail_configuration_and_sends_message(): void

@@ -4,8 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AcademicResource;
 use App\Models\User;
-use App\Notifications\QueuedVerifyEmail;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class StageOneStabilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_uses_transaction_and_queues_verification_without_blocking(): void
+    public function test_registration_uses_transaction_and_sends_verification_notification(): void
     {
         Notification::fake();
 
@@ -26,20 +27,24 @@ class StageOneStabilityTest extends TestCase
         $response->assertRedirect();
         $user=User::where('email','new.student@example.test')->firstOrFail();
         $this->assertSame('student',$user->role);
-        Notification::assertSentTo($user, QueuedVerifyEmail::class);
+        Notification::assertSentTo($user, VerifyEmailNotification::class);
     }
 
-    public function test_registration_consistent_when_mail_transport_is_unavailable(): void
+    public function test_registration_remains_consistent_when_mail_transport_fails_and_shows_retry(): void
     {
-        Notification::fake();
-        config(['mail.default'=>'smtp','mail.mailers.smtp.host'=>'127.0.0.1','mail.mailers.smtp.port'=>1,'mail.mailers.smtp.timeout'=>1]);
+        $secret = 'SMTP_PASS=private-test-value';
+        Mail::shouldReceive('mailer')->once()->andThrow(new \RuntimeException($secret));
 
         $this->post(route('register.store'),[
             'name'=>'Mail Failure Student','email'=>'mail.failure@example.test','password'=>'Password123!',
             'password_confirmation'=>'Password123!','course'=>'BSIT','year_level'=>'1st','terms'=>'1',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHas('verification_delivery', 'failed');
 
         $this->assertDatabaseHas('users',['email'=>'mail.failure@example.test','role'=>'student']);
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSeeText('We couldn’t send your verification email right now. Please retry in a moment.')
+            ->assertDontSee($secret);
     }
 
     public function test_missing_resource_preview_and_download_show_friendly_page(): void

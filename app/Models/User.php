@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -10,7 +11,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -58,13 +61,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function loves() { return $this->hasMany(Love::class); }
     public function isAdmin(): bool { return $this->role === 'admin'; }
 
-    public function sendEmailVerificationNotification(): void
+    public function sendEmailVerificationNotification(): bool
     {
         try {
-            $this->notify(new \App\Notifications\QueuedVerifyEmail);
-        } catch (\Throwable $exception) {
-            report($exception);
+            $this->notify(new VerifyEmailNotification);
+            $sent = true;
+        } catch (Throwable $exception) {
+            Log::warning('Verification email delivery failed.', [
+                'user_id' => $this->getKey(),
+                'exception_class' => $exception::class,
+            ]);
+            $sent = false;
         }
+
+        if (request()->hasSession()
+            && (request()->routeIs('register.store') || auth()->id() === $this->getKey())) {
+            request()->session()->flash('verification_delivery', $sent ? 'sent' : 'failed');
+        }
+
+        return $sent;
     }
 
     /**

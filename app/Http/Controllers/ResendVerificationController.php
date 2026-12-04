@@ -14,7 +14,11 @@ class ResendVerificationController extends Controller
         $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($user && !$user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
+            if (! $user->sendEmailVerificationNotification()) {
+                return back()->withErrors([
+                    'email' => 'We could not send a verification email right now. If this is your account, please try again shortly.',
+                ])->withInput();
+            }
         }
 
         return back()->with('success', 'If that address belongs to an account that needs verification, a new link will be sent.');

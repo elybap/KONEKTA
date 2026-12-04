@@ -3,26 +3,13 @@
 namespace App\Notifications;
 
 use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\URL;
-use Throwable;
 
-class QueuedVerifyEmail extends VerifyEmail implements ShouldQueue
+class VerifyEmailNotification extends VerifyEmail
 {
-    use Queueable;
-
-    public function __construct()
-    {
-        $this->afterCommit();
-        // Run after Laravel has sent the registration response, so local use
-        // does not leave a verification job waiting for a separate worker.
-        $this->onConnection('deferred');
-    }
-
     public function toMail($notifiable): MailMessage
     {
         $url = URL::temporarySignedRoute(
@@ -34,7 +21,7 @@ class QueuedVerifyEmail extends VerifyEmail implements ShouldQueue
             ],
         );
 
-        $message = (new MailMessage)
+        return (new MailMessage)
             ->from(config('mail.from.address'), config('mail.from.name'))
             ->subject('Verify your KONEKTA account')
             ->view('emails.verify-account', [
@@ -49,12 +36,5 @@ class QueuedVerifyEmail extends VerifyEmail implements ShouldQueue
                 'logoPath' => public_path('images/brand/logo-mark.png'),
                 'expiresMinutes' => Config::get('auth.verification.expire', 60),
             ]);
-
-        return $message;
-    }
-
-    public function failed(Throwable $exception): void
-    {
-        report($exception);
     }
 }

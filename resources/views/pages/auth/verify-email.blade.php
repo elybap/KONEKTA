@@ -11,10 +11,6 @@
             <p>We sent a verification link to <strong>{{ auth()->user()->email }}</strong>.</p>
             <p>Verify your email first to post requests, share resources, and send hearts.</p>
 
-            @if(session('status') === 'verification-link-sent')
-                <p class="lab" role="status">A fresh verification link has been sent if mail is configured.</p>
-            @endif
-
             @if(app()->environment('local'))
                 <p class="lab">Local email is caught by Mailpit at <a href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a>.</p>
             @endif

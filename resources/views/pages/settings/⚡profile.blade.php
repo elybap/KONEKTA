@@ -42,11 +42,25 @@ new #[Title('Profile settings')] class extends Component {
 
         $user->fill($validated);
 
-        if ($user->isDirty('email')) {
+        $emailChanged = $user->isDirty('email');
+
+        if ($emailChanged) {
             $user->email_verified_at = null;
         }
 
         $user->save();
+
+        if ($emailChanged) {
+            $sent = $user->sendEmailVerificationNotification();
+            Flux::toast(
+                variant: $sent ? 'success' : 'danger',
+                text: $sent
+                    ? __('Profile updated. Verification email sent to :email. Check your inbox and spam folder.', ['email' => $user->email])
+                    : __('Profile updated, but we could not send the verification email. Please retry in a moment.'),
+            );
+
+            return;
+        }
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
     }
@@ -65,9 +79,9 @@ new #[Title('Profile settings')] class extends Component {
             return;
         }
 
-        $user->sendEmailVerificationNotification();
-
-        Session::flash('status', 'verification-link-sent');
+        Session::flash('status', $user->sendEmailVerificationNotification()
+            ? 'verification-link-sent'
+            : 'verification-link-failed');
     }
 
     #[Computed]
@@ -110,7 +124,11 @@ new #[Title('Profile settings')] class extends Component {
 
                         @if (session('status') === 'verification-link-sent')
                             <flux:text class="mt-2 font-medium !dark:text-green-400 !text-green-600">
-                                {{ __('A new verification link has been sent to your email address.') }}
+                                {{ __('Verification email sent to :email. Check your inbox and spam folder.', ['email' => auth()->user()->email]) }}
+                            </flux:text>
+                        @elseif (session('status') === 'verification-link-failed')
+                            <flux:text class="mt-2 font-medium text-red-600 dark:text-red-400">
+                                {{ __('We could not send your verification email right now. Please retry in a moment.') }}
                             </flux:text>
                         @endif
                     </div>
