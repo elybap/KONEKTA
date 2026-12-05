@@ -11,10 +11,6 @@
             <p>Verification email sent to <strong>{{ auth()->user()->email }}</strong>. Check your inbox and spam folder.</p>
             <p>Verify your email first to post requests, share resources, and send hearts.</p>
 
-            @if(app()->environment('local'))
-                <p class="lab">Local email is caught by Mailpit at <a href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a>.</p>
-            @endif
-
             <div style="display:flex;gap:12px;flex-wrap:wrap">
                 <form method="POST" action="{{ route('verification.send') }}">
                     @csrf

@@ -22,10 +22,11 @@ class ReleaseReadinessTest extends TestCase
             ->get(route('verification.notice'))
             ->assertOk()
             ->assertSeeText('Verification email sent to '.$user->email.'. Check your inbox and spam folder.')
-            ->assertDontSee('localhost:8025');
+            ->assertDontSee('localhost:8025')
+            ->assertDontSee('Mailpit');
     }
 
-    public function test_verification_notice_shows_mailpit_hint_in_local_environment(): void
+    public function test_verification_notice_never_shows_mailpit_hint(): void
     {
         $this->app['env'] = 'local';
         $user = User::factory()->unverified()->create();
@@ -33,7 +34,8 @@ class ReleaseReadinessTest extends TestCase
         $this->actingAs($user)
             ->get(route('verification.notice'))
             ->assertOk()
-            ->assertSee('localhost:8025');
+            ->assertDontSee('localhost:8025')
+            ->assertDontSee('Mailpit');
     }
 
     public function test_guest_resend_shows_success_message_and_sends_notification(): void
