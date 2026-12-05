@@ -44,7 +44,7 @@ use Throwable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'school_level', 'school_name', 'course', 'year_level', 'section', 'bio', 'profile_picture'])]
+#[Fillable(['name', 'email', 'password', 'school_level', 'school_name', 'course', 'year_level', 'section', 'bio', 'profile_picture', 'role', 'is_active'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {

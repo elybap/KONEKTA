@@ -278,13 +278,13 @@ Set these variables in the Vercel project for the Production environment. Values
 | `FILESYSTEM_DISK` | `s3` for persistent uploads. |
 | `FILESYSTEM_PUBLIC_DRIVER` / `FILESYSTEM_PRIVATE_DRIVER` | Set both to `s3` for persistent uploads. |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` / `AWS_DEFAULT_REGION` | Private S3 bucket for resources and attachments. `AWS_REGION` and `AWS_ENDPOINT_URL_S3` are also accepted. |
-| `AWS_PUBLIC_BUCKET` | Public bucket for avatars. Defaults to `AWS_BUCKET` when unset. |
+| `AWS_PUBLIC_BUCKET` | Public bucket for avatars. Required when the public driver is `s3`; set it to `AWS_BUCKET` only if you intentionally use one bucket. |
 | `AWS_PUBLIC_URL` or `AWS_URL` | Public base URL for the public bucket. Required when the public driver is `s3`. |
 
 ### Production S3 setup
 
 1. Create a private bucket for academic resources and help-request attachments. Create a separate public bucket for avatars when possible. A single bucket works only if its policy grants public read access to the avatar prefix and keeps resource and attachment prefixes private.
-2. Set `AWS_BUCKET` to the private bucket, `AWS_PUBLIC_BUCKET` to the public bucket, and `AWS_PUBLIC_URL` to the public bucket base URL. For AWS S3, that is usually `https://{public-bucket}.s3.{region}.amazonaws.com`. For an S3-compatible provider, use its public endpoint.
+2. Set `AWS_BUCKET` to the private bucket, `AWS_PUBLIC_BUCKET` to the public bucket, and `AWS_PUBLIC_URL` to the public bucket base URL. If you intentionally use one bucket, set `AWS_PUBLIC_BUCKET` to the same name as `AWS_BUCKET`. For AWS S3, the URL is usually `https://{public-bucket}.s3.{region}.amazonaws.com`. For an S3-compatible provider, use its public endpoint.
 3. Set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, and, for non-AWS providers, `AWS_ENDPOINT_URL_S3`. Set `FILESYSTEM_DISK=s3` and both filesystem drivers to `s3`.
 4. Grant public bucket access only to the avatar prefix. Do not make the private bucket public. Public avatars use stable public URLs; signed URLs are the stricter alternative but require application changes because the current avatar UI expects a public URL.
 5. After deploying, upload an avatar and a resource, confirm the avatar URL loads, confirm the private resource still downloads through its authorized route, then redeploy and confirm both objects persist.
@@ -292,7 +292,7 @@ Set these variables in the Vercel project for the Production environment. Values
 Deployment notes:
 
 - The Vercel container filesystem is ephemeral. Without an S3 bucket, uploads and avatars disappear on redeploy. Use the S3 drivers above for production uploads.
-- If the public driver is `s3` but neither `AWS_PUBLIC_URL` nor `AWS_URL` is set, production logs a warning and avatar URLs are invalid. Set the public URL before uploading avatars.
+- If the public driver is `s3` but `AWS_PUBLIC_BUCKET` or the public URL is missing, production logs a warning and avatar URLs are invalid. Set the public bucket name and `AWS_PUBLIC_URL`/`AWS_URL` before uploading avatars.
 - Migrations are not run automatically. After deploying a schema change, run `php artisan migrate --force` against the production database from a trusted environment or a one-off task.
 - Do not commit `.env.local` (created by `vercel env pull`). It overrides `.env` locally and may contain production secrets.
 - Redeploy after changing environment variables, confirm the deployment is Ready, and verify the commit SHA matches the revision you reviewed.

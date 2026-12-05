@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
             'profile' => \App\Models\User::class,
         ]);
         $this->configureDefaults();
-        $this->ensurePublicDiskHasUrl();
+        $this->ensurePublicDiskIsConfigured();
         RateLimiter::for('uploads', fn ($request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('feedback', fn ($request) => Limit::perMinute(5)->by($request->ip()));
     }
@@ -78,13 +78,22 @@ class AppServiceProvider extends ServiceProvider
         );
     }
 
-    protected function ensurePublicDiskHasUrl(): void
+    protected function ensurePublicDiskIsConfigured(): void
     {
-        if (config('filesystems.disks.public.driver') !== 's3' || filled(config('filesystems.disks.public.url'))) {
+        if (config('filesystems.disks.public.driver') !== 's3') {
             return;
         }
 
-        $message = 'AWS_PUBLIC_URL or AWS_URL must be set when FILESYSTEM_PUBLIC_DRIVER=s3.';
+        $missing = array_values(array_filter([
+            blank(config('filesystems.disks.public.bucket')) ? 'AWS_PUBLIC_BUCKET' : null,
+            blank(config('filesystems.disks.public.url')) ? 'AWS_PUBLIC_URL or AWS_URL' : null,
+        ]));
+
+        if ($missing === []) {
+            return;
+        }
+
+        $message = implode(', ', $missing).' must be set when FILESYSTEM_PUBLIC_DRIVER=s3.';
 
         if (app()->isProduction()) {
             Log::warning($message);
