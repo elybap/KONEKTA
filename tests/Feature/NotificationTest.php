@@ -95,7 +95,7 @@ class NotificationTest extends TestCase
         $file = UploadedFile::fake()->create('notes.pdf', 50, 'application/pdf');
         Storage::disk('private')->put('academic-resources/notes.pdf', $file->get());
 
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id'            => $owner->id,
             'title'              => 'Networking Activity 2',
             'description'        => 'Test resource',
@@ -126,7 +126,7 @@ class NotificationTest extends TestCase
         $file = UploadedFile::fake()->create('mine.pdf', 50, 'application/pdf');
         Storage::disk('private')->put('academic-resources/mine.pdf', $file->get());
 
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id'            => $owner->id,
             'title'              => 'My Resource',
             'description'        => '',
@@ -169,7 +169,7 @@ class NotificationTest extends TestCase
         $owner = User::factory()->create();
         $responder = User::factory()->create();
 
-        $helpRequest = HelpRequest::create([
+        $helpRequest = HelpRequest::forceCreate([
             'user_id'     => $owner->id,
             'title'       => 'Need help with arrays',
             'subject'     => 'Programming',

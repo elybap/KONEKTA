@@ -34,7 +34,7 @@ class StabilityAdminTest extends TestCase
     {
         $student=User::factory()->create(['role'=>'student']);
         $admin=User::factory()->create(['role'=>'admin']);
-        $request=HelpRequest::create(['user_id'=>$student->id,'title'=>'Question','subject'=>'Math','description'=>'A detailed question for testing','status'=>'open']);
+        $request=HelpRequest::forceCreate(['user_id'=>$student->id,'title'=>'Question','subject'=>'Math','description'=>'A detailed question for testing','status'=>'open']);
 
         $this->get(route('home'))->assertOk();
         $this->get(route('requests.index'))->assertOk();
@@ -77,7 +77,7 @@ class StabilityAdminTest extends TestCase
     {
         Storage::fake('private');
         $owner=User::factory()->create();
-        $resource=AcademicResource::create(['user_id'=>$owner->id,'title'=>'Text Notes','description'=>'Notes','category'=>'Notes','file_path'=>'academic-resources/notes.txt','original_file_name'=>'notes.txt','mime_type'=>'text/plain','file_size'=>11]);
+        $resource=AcademicResource::forceCreate(['user_id'=>$owner->id,'title'=>'Text Notes','description'=>'Notes','category'=>'Notes','file_path'=>'academic-resources/notes.txt','original_file_name'=>'notes.txt','mime_type'=>'text/plain','file_size'=>11]);
         Storage::disk('private')->put($resource->file_path,'Hello notes');
         $this->actingAs($owner)->get(route('resources.preview',$resource))->assertOk()->assertSee('Hello notes');
         $this->actingAs($owner)->get(route('resources.download',$resource))->assertOk();
@@ -85,7 +85,7 @@ class StabilityAdminTest extends TestCase
         $resource->update(['file_path'=>'missing.pdf','mime_type'=>'application/pdf','original_file_name'=>'missing.pdf']);
         $this->actingAs($owner)->get(route('resources.preview',$resource))->assertOk()->assertSee('File unavailable');
 
-        $unsafe=AcademicResource::create(['user_id'=>$owner->id,'title'=>'Unsafe','description'=>'HTML','category'=>'Other Materials','file_path'=>'academic-resources/unsafe.bin','original_file_name'=>'unsafe.bin','mime_type'=>'application/octet-stream','file_size'=>4]);
+        $unsafe=AcademicResource::forceCreate(['user_id'=>$owner->id,'title'=>'Unsafe','description'=>'HTML','category'=>'Other Materials','file_path'=>'academic-resources/unsafe.bin','original_file_name'=>'unsafe.bin','mime_type'=>'application/octet-stream','file_size'=>4]);
         Storage::disk('private')->put($unsafe->file_path,'test');
         $this->actingAs($owner)->get(route('resources.preview',$unsafe))->assertOk()->assertSee('Preview not available');
         $this->actingAs($owner)->get(route('resources.download',$unsafe))->assertOk();
@@ -95,7 +95,7 @@ class StabilityAdminTest extends TestCase
     {
         $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
         $student=User::factory()->create(['role'=>'student','is_active'=>true]);
-        $request=HelpRequest::create(['user_id'=>$student->id,'title'=>'Old title','subject'=>'Math','description'=>'Old detailed description','status'=>'open']);
+        $request=HelpRequest::forceCreate(['user_id'=>$student->id,'title'=>'Old title','subject'=>'Math','description'=>'Old detailed description','status'=>'open']);
 
         $this->actingAs($student)->get(route('admin.users.index'))->assertForbidden();
         $this->actingAs($admin)->put(route('admin.help-requests.update',$request),['title'=>'New title','subject'=>'Math','description'=>'New detailed description','status'=>'resolved'])->assertRedirect();
@@ -115,7 +115,7 @@ class StabilityAdminTest extends TestCase
         $admin=User::factory()->create(['role'=>'admin']);
         $owner=User::factory()->create();
         Storage::disk('private')->put('academic-resources/file.txt','data');
-        $resource=AcademicResource::create(['user_id'=>$owner->id,'title'=>'File','description'=>'','category'=>'Notes','file_path'=>'academic-resources/file.txt','original_file_name'=>'file.txt','mime_type'=>'text/plain','file_size'=>4]);
+        $resource=AcademicResource::forceCreate(['user_id'=>$owner->id,'title'=>'File','description'=>'','category'=>'Notes','file_path'=>'academic-resources/file.txt','original_file_name'=>'file.txt','mime_type'=>'text/plain','file_size'=>4]);
         $this->actingAs($admin)->delete(route('admin.resources.destroy',$resource))->assertRedirect();
         Storage::disk('private')->assertMissing('academic-resources/file.txt');
         $this->assertDatabaseMissing('academic_resources',['id'=>$resource->id]);

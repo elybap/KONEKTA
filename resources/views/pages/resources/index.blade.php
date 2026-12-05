@@ -11,7 +11,7 @@
         <div class="hero-card">
             <span class="eyebrow">Upload a resource</span>
             <h3>PDF · DOC · PPT · XLS · TXT · PNG · JPG</h3>
-            <p>Maximum file size: 10 MB.</p>
+            <p>Maximum file size: 4 MB.</p>
             @auth
                 <button class="button button-accent" type="button" onclick="const d=document.getElementById('resourceModal');d.showModal();d.classList.add('dialog-open')">Upload resource</button>
             @else
@@ -46,7 +46,7 @@
                     <option>{{ $c }}</option>
                 @endforeach
             </select>
-            <label>File · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, PNG or JPG · Max 10 MB</label>
+            <label>File · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, PNG or JPG · Max 4 MB</label>
             <input type="file" name="file" required id="resource-file">
             @error('file')<div class="error">{{ $message }}</div>@enderror
             <small id="file-hint" class="lab"></small>

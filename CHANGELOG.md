@@ -36,13 +36,13 @@ All notable changes to KONEKTA are documented in this file.
 
 ### Uploads
 
-- Resource and help-request attachment rules now allow 10 MB, matching the client-side limit (previously 4 MB). MIME types stay restricted and stored filenames stay randomized.
+- Resource and help-request attachment rules now allow 4 MB, matching the client-side limit. MIME types stay restricted and stored filenames stay randomized.
 
 ### Deployment
 
 - `Dockerfile` installs both `pdo_pgsql` and `pdo_mysql`.
-- `Dockerfile` runs `php artisan storage:link` during the image build.
-- README documents Vercel environment variables, persistent S3 uploads, manual migrations, and redeploy checks.
+- `Dockerfile` no longer creates a public storage link; production uses S3 for persistent uploads.
+- README documents Vercel environment variables, production S3 buckets, public/private URL requirements, manual migrations, and redeploy checks.
 
 ### Tests and docs
 

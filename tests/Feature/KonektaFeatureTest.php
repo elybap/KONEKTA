@@ -45,8 +45,8 @@ class KonektaFeatureTest extends TestCase
     public function test_non_owner_cannot_edit_delete_request_profile_or_resource(): void
     {
         $owner=User::factory()->create(); $other=User::factory()->create();
-        $request=HelpRequest::create(['user_id'=>$owner->id,'title'=>'Owner request','subject'=>'Math','description'=>'A sufficiently detailed question.','status'=>'open']);
-        $resource=AcademicResource::create(['user_id'=>$owner->id,'title'=>'Owner resource','description'=>'Notes','category'=>'Notes','file_path'=>'private/file.txt','original_file_name'=>'file.txt','mime_type'=>'text/plain','file_size'=>10]);
+        $request=HelpRequest::forceCreate(['user_id'=>$owner->id,'title'=>'Owner request','subject'=>'Math','description'=>'A sufficiently detailed question.','status'=>'open']);
+        $resource=AcademicResource::forceCreate(['user_id'=>$owner->id,'title'=>'Owner resource','description'=>'Notes','category'=>'Notes','file_path'=>'private/file.txt','original_file_name'=>'file.txt','mime_type'=>'text/plain','file_size'=>10]);
 
         $this->actingAs($other)->put(route('requests.update',$request),['title'=>'Changed','subject'=>'Math','description'=>'A sufficiently detailed question.'])->assertForbidden();
         $this->actingAs($other)->delete(route('requests.destroy',$request))->assertForbidden();
@@ -57,7 +57,7 @@ class KonektaFeatureTest extends TestCase
     public function test_response_and_owner_only_resolution(): void
     {
         $owner=User::factory()->create(); $responder=User::factory()->create();
-        $request=HelpRequest::create(['user_id'=>$owner->id,'title'=>'Python loop','subject'=>'Programming','description'=>'My loop skips the last item.','status'=>'open']);
+        $request=HelpRequest::forceCreate(['user_id'=>$owner->id,'title'=>'Python loop','subject'=>'Programming','description'=>'My loop skips the last item.','status'=>'open']);
         $this->actingAs($responder)->post(route('requests.respond',$request),['response'=>'Use a range based on the list length.'])->assertRedirect();
         $this->assertDatabaseHas('help_responses',['help_request_id'=>$request->id,'user_id'=>$responder->id]);
         $this->assertDatabaseHas('help_requests',['id'=>$request->id,'status'=>'in_progress']);
@@ -93,11 +93,11 @@ class KonektaFeatureTest extends TestCase
     public function test_dashboard_stats_are_accurate(): void
     {
         $user=User::factory()->create(['name'=>'Maria Reyes']);
-        $request=HelpRequest::create(['user_id'=>$user->id,'title'=>'Stats request','subject'=>'Math','description'=>'A detailed request description','status'=>'open']);
-        $request->responses()->create(['user_id'=>$user->id,'response'=>'My own response']);
-        AcademicResource::create(['user_id'=>$user->id,'title'=>'Stats resource','description'=>'Notes','category'=>'Notes','file_path'=>'demo.txt','original_file_name'=>'demo.txt','mime_type'=>'text/plain','file_size'=>10]);
+        $request=HelpRequest::forceCreate(['user_id'=>$user->id,'title'=>'Stats request','subject'=>'Math','description'=>'A detailed request description','status'=>'open']);
+        $request->responses()->forceCreate(['user_id'=>$user->id,'response'=>'My own response']);
+        AcademicResource::forceCreate(['user_id'=>$user->id,'title'=>'Stats resource','description'=>'Notes','category'=>'Notes','file_path'=>'demo.txt','original_file_name'=>'demo.txt','mime_type'=>'text/plain','file_size'=>10]);
         $other=User::factory()->create();
-        $request->appreciations()->create(['sender_id'=>$other->id,'recipient_id'=>$user->id,'message'=>'Helpful!']);
+        $request->appreciations()->forceCreate(['sender_id'=>$other->id,'recipient_id'=>$user->id,'message'=>'Helpful!']);
         $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('1')->assertSee('Maria');
     }
 }

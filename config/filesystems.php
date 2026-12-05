@@ -55,7 +55,7 @@ return [
         'public' => env('FILESYSTEM_PUBLIC_DRIVER', 'local') === 's3'
             ? array_merge($s3Disk, [
                 'bucket' => env('AWS_PUBLIC_BUCKET', env('AWS_BUCKET')),
-                'url' => env('AWS_PUBLIC_URL'),
+                'url' => env('AWS_PUBLIC_URL', env('AWS_URL')),
             ])
             : [
                 'driver' => 'local',

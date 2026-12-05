@@ -32,7 +32,7 @@ The seeded accounts and content are clearly labeled demonstration data.
 
 ## PHP Runtime
 
-Use the PHP 8.4 executable consistently for local Artisan and `php artisan serve` runs. Laragon PHP 8.3 should only be used for the Laragon virtual host or Apache path. The MySQL and Mailpit services can come from Laragon, but Laravel's PHP binary must match the project requirements and have `pdo_mysql`, `openssl`, `mbstring` and `fileinfo` enabled.
+Use the PHP 8.4 executable consistently for local Artisan and `php artisan serve` runs. Laragon PHP 8.3 should only be used for the Laragon virtual host or Apache path. The MySQL and Mailpit services can come from Laragon, but Laravel's PHP binary must match the project requirements and have `pdo_mysql` (local MySQL) or `pdo_pgsql` (production PostgreSQL), `openssl`, `mbstring` and `fileinfo` enabled.
 
 For `php artisan serve`, run it with your PHP 8.4 executable (or ensure `php -v` resolves to PHP 8.4). Mailpit SMTP is available at `127.0.0.1:1025` with its web UI at `http://127.0.0.1:8025`.
 
@@ -41,7 +41,7 @@ For `php artisan serve`, run it with your PHP 8.4 executable (or ensure `php -v`
 - PHP 8.3 or newer
 - Composer
 - Node.js and npm
-- MySQL 8.x
+- MySQL 8.x for local development, or PostgreSQL 13+ for production
 
 ## Switching between Mailpit and real SMTP
 
@@ -172,7 +172,6 @@ Production credentials belong only in private `.env` files. `.env.example` conta
 
    ```bash
    php artisan migrate:fresh --seed
-   php artisan storage:link
    ```
 
 5. Start the development environment:
@@ -244,19 +243,19 @@ New tables/columns added:
 
 ## Where files are stored
 
-MySQL stores file metadata and relative paths; uploaded file contents live on Laravel filesystem disks under `storage/`:
+The database stores file metadata and relative paths. Locally, uploaded contents live on Laravel filesystem disks under `storage/`; production uses S3 disks so uploads survive redeploys.
 
-- Academic resources use the private disk at `storage/app/private/academic-resources/`. MySQL database `konekta`, table `academic_resources`, stores `file_path`, `original_file_name`, `mime_type`, and `file_size` (use the database named by `DB_DATABASE` in `.env` if it differs).
-- Help-request attachments use the private disk at `storage/app/private/request-attachments/`. The `help_requests` table stores the attachment path, original name, MIME type, and size.
-- Profile avatars use the public disk at `storage/app/public/avatars/`. The `users.profile_picture` column stores the relative path. Run `php artisan storage:link` so the public files are available through `public/storage/`.
+- Academic resources use the private disk at `storage/app/private/academic-resources/` locally and the private S3 bucket in production. The `academic_resources` table stores `file_path`, `original_file_name`, `mime_type`, and `file_size` (use the database named by `DB_DATABASE` in `.env`).
+- Help-request attachments use the private disk at `storage/app/private/request-attachments/` locally and the private S3 bucket in production. The `help_requests` table stores the attachment path, original name, MIME type, and size.
+- Profile avatars use the public disk at `storage/app/public/avatars/` locally and the public S3 bucket in production. The `users.profile_picture` column stores the relative path.
 
-Private resource and attachment files are served through policy-checked application routes. Their absolute server paths are not exposed to students; the admin Resources page shows only the relative resource path.
+Private resource and attachment files are served through policy-checked application routes. Their absolute server paths are not exposed to students; the admin Resources page shows only the relative resource path. Avatars use a public URL generated from `AWS_PUBLIC_URL` or `AWS_URL`.
 
-To inspect files, open the project folder in Explorer and browse the directories above. To inspect metadata in Laragon, select **Database**, open HeidiSQL or phpMyAdmin, choose the configured `konekta` database, then inspect `academic_resources`, `help_requests`, or `users`. Run `php artisan konekta:storage-info` for file counts, total sizes, missing references, and orphan files.
+To inspect local files, open the project folder in Explorer and browse the directories above. To inspect metadata, use the configured `DB_DATABASE`, then inspect `academic_resources`, `help_requests`, or `users`. Run `php artisan konekta:storage-info` for local file counts, total sizes, missing references, and orphan files.
 
 ## Deploying to Vercel
 
-The project deploys as a container: `vercel.json` routes every request to the `app` service built from `Dockerfile` (FrankenPHP, PHP 8.4). The Dockerfile installs dependencies, builds Vite assets, links public storage, and caches events and views.
+The project deploys as a container: `vercel.json` routes every request to the `app` service built from `Dockerfile` (FrankenPHP, PHP 8.4). The Dockerfile installs dependencies, builds Vite assets, and caches events and views. Uploads are not written to the container filesystem; production uses S3 for persistent files.
 
 Set these variables in the Vercel project for the Production environment. Values stay private; only the names are documented here.
 
@@ -268,19 +267,32 @@ Set these variables in the Vercel project for the Production environment. Values
 | `APP_KEY` | Generate locally with `php artisan key:generate --show` and paste the value. |
 | `APP_URL` | Public HTTPS origin, for example `https://your-app.vercel.app`. |
 | `DB_CONNECTION` | `pgsql` for hosted PostgreSQL (for example Neon) or `mysql`. The image includes both PDO drivers. |
-| `DB_URL` or `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Hosted database credentials. Never use `127.0.0.1` in production. |
+| `DATABASE_URL` (PostgreSQL) or `DB_URL` / `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Hosted database credentials. PostgreSQL reads `DATABASE_URL`; other drivers read `DB_URL`. Never use `127.0.0.1` in production. |
 | `DB_SSLMODE` | `require` for most hosted PostgreSQL providers. |
 | `SESSION_DRIVER` | `database` (Vercel-safe). |
+| `SESSION_SECURE_COOKIE` | `true` when `APP_URL` is HTTPS. |
 | `CACHE_STORE` | `database` (Vercel-safe). |
 | `QUEUE_CONNECTION` | `sync` unless you run a queue worker. Verification mail is sent synchronously. |
 | `LOG_CHANNEL` | `stderr`. |
-| `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_ENCRYPTION` / `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | Production SMTP. See the SMTP sections above. |
+| `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_ENCRYPTION` / `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` / `MAIL_TIMEOUT` | Production SMTP. `MAIL_TIMEOUT` defaults to 10 seconds. See the SMTP sections above. |
+| `FILESYSTEM_DISK` | `s3` for persistent uploads. |
 | `FILESYSTEM_PUBLIC_DRIVER` / `FILESYSTEM_PRIVATE_DRIVER` | Set both to `s3` for persistent uploads. |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` / `AWS_DEFAULT_REGION` | S3 bucket for uploads. `AWS_REGION` and `AWS_ENDPOINT_URL_S3` are also accepted. |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` / `AWS_DEFAULT_REGION` | Private S3 bucket for resources and attachments. `AWS_REGION` and `AWS_ENDPOINT_URL_S3` are also accepted. |
+| `AWS_PUBLIC_BUCKET` | Public bucket for avatars. Defaults to `AWS_BUCKET` when unset. |
+| `AWS_PUBLIC_URL` or `AWS_URL` | Public base URL for the public bucket. Required when the public driver is `s3`. |
+
+### Production S3 setup
+
+1. Create a private bucket for academic resources and help-request attachments. Create a separate public bucket for avatars when possible. A single bucket works only if its policy grants public read access to the avatar prefix and keeps resource and attachment prefixes private.
+2. Set `AWS_BUCKET` to the private bucket, `AWS_PUBLIC_BUCKET` to the public bucket, and `AWS_PUBLIC_URL` to the public bucket base URL. For AWS S3, that is usually `https://{public-bucket}.s3.{region}.amazonaws.com`. For an S3-compatible provider, use its public endpoint.
+3. Set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, and, for non-AWS providers, `AWS_ENDPOINT_URL_S3`. Set `FILESYSTEM_DISK=s3` and both filesystem drivers to `s3`.
+4. Grant public bucket access only to the avatar prefix. Do not make the private bucket public. Public avatars use stable public URLs; signed URLs are the stricter alternative but require application changes because the current avatar UI expects a public URL.
+5. After deploying, upload an avatar and a resource, confirm the avatar URL loads, confirm the private resource still downloads through its authorized route, then redeploy and confirm both objects persist.
 
 Deployment notes:
 
 - The Vercel container filesystem is ephemeral. Without an S3 bucket, uploads and avatars disappear on redeploy. Use the S3 drivers above for production uploads.
+- If the public driver is `s3` but neither `AWS_PUBLIC_URL` nor `AWS_URL` is set, production logs a warning and avatar URLs are invalid. Set the public URL before uploading avatars.
 - Migrations are not run automatically. After deploying a schema change, run `php artisan migrate --force` against the production database from a trusted environment or a one-off task.
 - Do not commit `.env.local` (created by `vercel env pull`). It overrides `.env` locally and may contain production secrets.
 - Redeploy after changing environment variables, confirm the deployment is Ready, and verify the commit SHA matches the revision you reviewed.

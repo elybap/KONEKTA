@@ -19,17 +19,17 @@ class StageFourStorageTest extends TestCase
         Storage::fake('private');
         Storage::fake('public');
         $owner = User::factory()->create(['profile_picture' => 'avatars/missing.png']);
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id' => $owner->id, 'title' => 'Present', 'description' => 'A detailed resource description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/present.txt', 'original_file_name' => 'present.txt',
             'mime_type' => 'text/plain', 'file_size' => 7,
         ]);
-        AcademicResource::create([
+        AcademicResource::forceCreate([
             'user_id' => $owner->id, 'title' => 'Missing', 'description' => 'Another resource description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/missing.pdf', 'original_file_name' => 'missing.pdf',
             'mime_type' => 'application/pdf', 'file_size' => 0,
         ]);
-        HelpRequest::create([
+        HelpRequest::forceCreate([
             'user_id' => $owner->id, 'title' => 'Question', 'subject' => 'Math', 'description' => 'A detailed question for storage reporting.',
             'status' => 'open', 'attachment' => 'request-attachments/question.pdf',
             'attachment_original_name' => 'question.pdf', 'attachment_mime' => 'application/pdf', 'attachment_size' => 12,
@@ -60,7 +60,7 @@ class StageFourStorageTest extends TestCase
         Storage::fake('private');
         $admin = User::factory()->create(['role' => 'admin']);
         $student = User::factory()->create(['role' => 'student']);
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id' => $student->id, 'title' => 'Admin details', 'description' => 'A detailed resource description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/admin-details.pdf', 'original_file_name' => 'admin-details.pdf',
             'mime_type' => 'application/pdf', 'file_size' => 2048,

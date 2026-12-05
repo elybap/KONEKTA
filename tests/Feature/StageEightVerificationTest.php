@@ -19,12 +19,12 @@ class StageEightVerificationTest extends TestCase
     {
         Storage::fake('private');
         $owner = User::factory()->create();
-        $existing = AcademicResource::create([
+        $existing = AcademicResource::forceCreate([
             'user_id' => $owner->id, 'title' => 'Existing file row', 'description' => 'A valid resource description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/present.txt', 'original_file_name' => 'present.txt',
             'mime_type' => 'text/plain', 'file_size' => 7,
         ]);
-        $missing = AcademicResource::create([
+        $missing = AcademicResource::forceCreate([
             'user_id' => $owner->id, 'title' => 'Missing file row', 'description' => 'Another valid description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/missing.txt', 'original_file_name' => 'missing.txt',
             'mime_type' => 'text/plain', 'file_size' => 0,
@@ -45,7 +45,7 @@ class StageEightVerificationTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $owner = User::factory()->create();
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id' => $owner->id, 'title' => 'Study notes', 'description' => 'A detailed existing description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/notes.txt', 'original_file_name' => 'notes.txt',
             'mime_type' => 'text/plain', 'file_size' => 10,
@@ -62,7 +62,7 @@ class StageEightVerificationTest extends TestCase
     {
         $user = User::factory()->create();
         $owner = User::factory()->create();
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id' => $owner->id, 'title' => 'Shared notes', 'description' => 'A detailed shared resource description.',
             'category' => 'Notes', 'file_path' => 'academic-resources/shared.txt', 'original_file_name' => 'shared.txt',
             'mime_type' => 'text/plain', 'file_size' => 10,

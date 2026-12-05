@@ -34,7 +34,7 @@ class StageThreeDescriptionTest extends TestCase
     public function test_resource_card_preview_and_profile_show_descriptions(): void
     {
         $owner=User::factory()->create();
-        $resource=AcademicResource::create([
+        $resource=AcademicResource::forceCreate([
             'user_id'=>$owner->id,'title'=>'Detailed Resource','description'=>'This resource contains worked examples and practice questions.',
             'category'=>'Notes','file_path'=>'academic-resources/test.pdf','original_file_name'=>'test.pdf','mime_type'=>'application/pdf','file_size'=>100,
         ]);
@@ -48,7 +48,7 @@ class StageThreeDescriptionTest extends TestCase
         Storage::fake('private');
         $owner=User::factory()->create();
         Storage::disk('private')->put('academic-resources/detail.pdf','fake');
-        $resource=AcademicResource::create([
+        $resource=AcademicResource::forceCreate([
             'user_id'=>$owner->id,'title'=>'Detailed PDF','description'=>'A complete PDF with chapter summaries and review exercises.',
             'category'=>'Notes','file_path'=>'academic-resources/detail.pdf','original_file_name'=>'detail.pdf','mime_type'=>'application/pdf','file_size'=>4,
         ]);

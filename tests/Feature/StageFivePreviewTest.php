@@ -18,7 +18,7 @@ class StageFivePreviewTest extends TestCase
         Storage::fake('private');
         $owner = User::factory()->create();
         Storage::disk('private')->put('academic-resources/lesson.pdf', '%PDF-1.4 test');
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id' => $owner->id,
             'title' => 'Lesson slides',
             'description' => 'A clear description for the uploaded file.',
@@ -49,7 +49,7 @@ class StageFivePreviewTest extends TestCase
         Storage::fake('private');
         $owner = User::factory()->create();
         Storage::disk('private')->put('academic-resources/slides.pptx', 'test presentation');
-        $resource = AcademicResource::create([
+        $resource = AcademicResource::forceCreate([
             'user_id' => $owner->id,
             'title' => 'Presentation',
             'description' => 'A described presentation.',

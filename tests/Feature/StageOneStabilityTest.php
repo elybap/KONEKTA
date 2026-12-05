@@ -51,7 +51,7 @@ class StageOneStabilityTest extends TestCase
     {
         Storage::fake('private');
         $owner=User::factory()->create();
-        $resource=AcademicResource::create([
+        $resource=AcademicResource::forceCreate([
             'user_id'=>$owner->id,'title'=>'Missing File','description'=>'Test row','category'=>'Notes',
             'file_path'=>'demo/missing.pdf','original_file_name'=>'missing.pdf','mime_type'=>'application/pdf','file_size'=>100,
         ]);
@@ -70,6 +70,7 @@ class StageOneStabilityTest extends TestCase
         $this->assertNotNull($student->fresh()->email_verified_at);
         $this->assertDatabaseHas('admin_audit_logs',['admin_id'=>$admin->id,'action'=>'mark_email_verified','subject_id'=>$student->id]);
 
+        $student->refresh();
         $this->actingAs($student)->patch(route('admin.users.verify-email',$admin))->assertForbidden();
     }
 }

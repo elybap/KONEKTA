@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
             'profile' => \App\Models\User::class,
         ]);
         $this->configureDefaults();
+        $this->ensurePublicDiskHasUrl();
         RateLimiter::for('uploads', fn ($request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('feedback', fn ($request) => Limit::perMinute(5)->by($request->ip()));
     }
@@ -73,5 +76,22 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    protected function ensurePublicDiskHasUrl(): void
+    {
+        if (config('filesystems.disks.public.driver') !== 's3' || filled(config('filesystems.disks.public.url'))) {
+            return;
+        }
+
+        $message = 'AWS_PUBLIC_URL or AWS_URL must be set when FILESYSTEM_PUBLIC_DRIVER=s3.';
+
+        if (app()->isProduction()) {
+            Log::warning($message);
+
+            return;
+        }
+
+        throw new RuntimeException($message);
     }
 }

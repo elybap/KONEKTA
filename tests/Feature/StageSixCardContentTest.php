@@ -15,7 +15,7 @@ class StageSixCardContentTest extends TestCase
     public function test_home_highlight_uses_category_chip_and_description_instead_of_filename(): void
     {
         $owner = User::factory()->create();
-        AcademicResource::create([
+        AcademicResource::forceCreate([
             'user_id' => $owner->id,
             'title' => 'Enterprise routing guide',
             'description' => 'A practical guide to routing protocols and network design.',
@@ -38,7 +38,7 @@ class StageSixCardContentTest extends TestCase
     {
         Storage::fake('private');
         $owner = User::factory()->create();
-        AcademicResource::create([
+        AcademicResource::forceCreate([
             'user_id' => $owner->id,
             'title' => 'Compact guide',
             'description' => 'Short resource details.',

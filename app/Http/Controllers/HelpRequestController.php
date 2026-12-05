@@ -34,8 +34,7 @@ class HelpRequestController extends Controller
             $data['attachment_mime']=$file->getMimeType();
             $data['attachment_size']=$file->getSize();
         }
-        $data['user_id']=$request->user()->id;
-        $item=HelpRequest::create($data);
+        $item=$request->user()->helpRequests()->create($data);
         return redirect()->route('requests.show',$item)->with('success','Your help request was posted.');
     }
 
@@ -103,7 +102,7 @@ class HelpRequestController extends Controller
 
     public function respond(StoreHelpResponseRequest $request, HelpRequest $helpRequest)
     {
-        $helpRequest->responses()->create(['user_id'=>$request->user()->id,'response'=>$request->validated('response')]);
+        $response=$helpRequest->responses()->make(['response'=>$request->validated('response')]); $response->user_id=$request->user()->id; $response->save();
         if ($helpRequest->status==='open') $helpRequest->update(['status'=>'in_progress']);
         $helpRequest->user->notifications()->create(['id'=>(string)Str::uuid(),'type'=>'App\\Notifications\\ResponseNotification','data'=>['type'=>'response','message'=>'A student responded to your help request','request_id'=>$helpRequest->id,'request_title'=>$helpRequest->title,'link'=>route('requests.show',$helpRequest)],'read_at'=>null]);
         return back()->with('success','Your response was posted.');

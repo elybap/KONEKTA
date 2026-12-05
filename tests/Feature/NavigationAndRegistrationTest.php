@@ -44,7 +44,7 @@ class NavigationAndRegistrationTest extends TestCase
     {
         $user = User::factory()->create(['school_level' => 'College']);
 
-        AcademicResource::create([
+        AcademicResource::forceCreate([
             'user_id' => $user->id,
             'title' => 'Algebra Notes',
             'description' => 'Detailed algebra notes covering quadratic equations.',
@@ -55,7 +55,7 @@ class NavigationAndRegistrationTest extends TestCase
             'file_size' => 256,
         ]);
 
-        AcademicResource::create([
+        AcademicResource::forceCreate([
             'user_id' => $user->id,
             'title' => 'Biology Reviewer',
             'description' => 'Comprehensive reviewer on cell biology and genetics.',

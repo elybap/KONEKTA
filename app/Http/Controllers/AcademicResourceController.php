@@ -25,7 +25,7 @@ class AcademicResourceController extends Controller
     {
         $file=$request->file('file');
         $path=$file->store('academic-resources','private');
-        $resource=AcademicResource::create(['user_id'=>$request->user()->id,'title'=>$request->title,'description'=>$request->description,'category'=>$request->category,'file_path'=>$path,'original_file_name'=>$file->getClientOriginalName(),'mime_type'=>$file->getMimeType(),'file_size'=>$file->getSize()]);
+        $resource=$request->user()->academicResources()->create(['title'=>$request->title,'description'=>$request->description,'category'=>$request->category,'file_path'=>$path,'original_file_name'=>$file->getClientOriginalName(),'mime_type'=>$file->getMimeType(),'file_size'=>$file->getSize()]);
         $this->createPresentationPreview($resource);
         return redirect()->route('resources.index')->with('success','Resource uploaded.');
     }

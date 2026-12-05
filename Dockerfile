@@ -38,7 +38,6 @@ RUN mkdir -p \
         storage/logs \
         bootstrap/cache \
     && composer dump-autoload --no-dev --classmap-authoritative \
-    && php artisan storage:link --force \
     && php artisan event:cache \
     && php artisan view:cache
 

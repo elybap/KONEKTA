@@ -51,9 +51,9 @@ Route::post('/email/verification/resend', ResendVerificationController::class)
 Route::get('/requests', [HelpRequestController::class,'index'])->name('requests.index');
 Route::get('/requests/{helpRequest}', [HelpRequestController::class,'show'])->name('requests.show');
 Route::get('/resources', [AcademicResourceController::class,'index'])->name('resources.index');
-Route::get('/resources/{resource}/preview', [AcademicResourceController::class,'preview'])->middleware('auth')->name('resources.preview');
-Route::get('/resources/{resource}/preview-inline', [AcademicResourceController::class,'previewInline'])->middleware('auth')->name('resources.preview.inline');
-Route::get('/resources/{resource}/presentation-preview-inline', [AcademicResourceController::class,'presentationPreviewInline'])->middleware('auth')->name('resources.presentation-preview.inline');
+Route::get('/resources/{resource}/preview', [AcademicResourceController::class,'preview'])->middleware(['auth', 'verified'])->name('resources.preview');
+Route::get('/resources/{resource}/preview-inline', [AcademicResourceController::class,'previewInline'])->middleware(['auth', 'verified'])->name('resources.preview.inline');
+Route::get('/resources/{resource}/presentation-preview-inline', [AcademicResourceController::class,'presentationPreviewInline'])->middleware(['auth', 'verified'])->name('resources.presentation-preview.inline');
 Route::get('/students', [StudentDirectoryController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('students.index');
@@ -104,7 +104,7 @@ Route::post('/loves/toggle', [LoveController::class,'toggle'])
 
 Route::post('/contact', [FeedbackController::class,'store'])->middleware('throttle:feedback')->name('contact.store');
 
-Route::prefix('admin')->name('admin.')->middleware(['auth','admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('/', [AdminController::class,'dashboard'])->name('dashboard');
     Route::get('/users', [AdminUserController::class,'index'])->name('users.index');
     Route::get('/users/{user}/edit', [AdminUserController::class,'edit'])->name('users.edit');
