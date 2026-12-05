@@ -100,7 +100,7 @@
                     </div>
                 </div>
                 <a class="profile-chip" href="{{ route('profile.show',auth()->user()) }}" aria-label="Open profile">
-                    @if(auth()->user()->profile_picture)
+                    @if(auth()->user()->profile_picture && Storage::disk('public')->exists(auth()->user()->profile_picture))
                         <img src="{{ Storage::disk('public')->url(auth()->user()->profile_picture) }}" alt="{{ auth()->user()->name }}">
                     @else
                         <span class="initials-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>

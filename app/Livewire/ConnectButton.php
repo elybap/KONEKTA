@@ -17,14 +17,17 @@ class ConnectButton extends Component
 
     public bool $compact = false;
 
+    public ?string $preloadedState = null;
+
     public ?string $feedback = null;
 
     public bool $isError = false;
 
-    public function mount(int $targetUserId, bool $compact = false): void
+    public function mount(int $targetUserId, bool $compact = false, ?string $preloadedState = null): void
     {
         $this->targetUserId = $targetUserId;
         $this->compact = $compact;
+        $this->preloadedState = $preloadedState;
     }
 
     #[On('connections-updated')]
@@ -126,6 +129,8 @@ class ConnectButton extends Component
         if ($viewer) {
             if ($viewer->id === $this->targetUserId) {
                 $state = 'self';
+            } elseif ($this->preloadedState !== null) {
+                $state = $this->preloadedState;
             } else {
                 $connection = $this->currentConnection($viewer);
                 if (! $connection) {

@@ -280,6 +280,8 @@ Set these variables in the Vercel project for the Production environment. Values
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` / `AWS_DEFAULT_REGION` | Private S3 bucket for resources and attachments. `AWS_REGION` and `AWS_ENDPOINT_URL_S3` are also accepted. |
 | `AWS_PUBLIC_BUCKET` | Public bucket for avatars. Required when the public driver is `s3`; set it to `AWS_BUCKET` only if you intentionally use one bucket. |
 | `AWS_PUBLIC_URL` or `AWS_URL` | Public base URL for the public bucket. Required when the public driver is `s3`. |
+| `UPLOAD_RESOURCE_MAX_KB` | Resource/attachment limit in KB. Defaults to `4096` (4 MB). |
+| `UPLOAD_AVATAR_MAX_KB` | Avatar limit in KB. Defaults to `2048` (2 MB). |
 
 ### Production S3 setup
 
@@ -297,6 +299,14 @@ Deployment notes:
 - Do not commit `.env.local` (created by `vercel env pull`). It overrides `.env` locally and may contain production secrets.
 - Redeploy after changing environment variables, confirm the deployment is Ready, and verify the commit SHA matches the revision you reviewed.
 - If `APP_KEY` is missing, requests fail with an encryption-key error. If sessions fail, confirm `SESSION_DRIVER=database` and that the `sessions` table exists.
+
+### Production go-live checklist
+
+1. Set every variable in the table above in Vercel (Production scope). Confirm `AWS_BUCKET`, `AWS_PUBLIC_BUCKET` (if separate), and `AWS_PUBLIC_URL`/`AWS_URL` are present.
+2. Back up the production database before any migration.
+3. Run `php artisan migrate --force` only if a new migration was added.
+4. Deploy, confirm the Vercel build is Ready, and that the deployed commit SHA equals local `git rev-parse HEAD`.
+5. Post-deploy checks: open a resource preview as a second verified account; upload a 3 MB resource (accepted) and a 5 MB resource (rejected with the limit message); upload a profile picture; confirm the verification page has no Mailpit line and the login button shows no stray glyph.
 
 ## Project Structure
 

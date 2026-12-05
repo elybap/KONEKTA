@@ -21,13 +21,17 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        $avatarMb = config('uploads.avatar_max_kb') / 1024;
+
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
             'school_level' => ['required', 'string', Rule::in(User::SCHOOL_LEVELS)],
             'school_name' => ['nullable', 'string', 'max:120'],
             'terms' => 'sometimes|accepted',
-            'profile_picture' => 'nullable|image|max:2048',
+            'profile_picture' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:'.config('uploads.avatar_max_kb'),
+        ], [
+            'profile_picture.max' => 'The profile picture must be '.$avatarMb.' MB or smaller.',
         ])->validate();
 
         $picture = isset($input['profile_picture']) && $input['profile_picture'] instanceof \Illuminate\Http\UploadedFile

@@ -66,7 +66,7 @@ class AcademicResourceController extends Controller
     public function preview(AcademicResource $resource)
     {
         Gate::authorize('view',$resource);
-        $resource->loadCount('loves');
+        $resource->load(['user', 'loves'])->loadCount('loves');
         $resource->setAttribute('loved_by_user', auth()->check() ? $resource->loves()->where('user_id',auth()->id())->exists() : false);
         if (!Storage::disk('private')->exists($resource->file_path)) {
             \Illuminate\Support\Facades\Log::warning('Missing academic resource file', ['resource_id'=>$resource->id]);
