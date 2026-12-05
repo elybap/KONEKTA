@@ -11,7 +11,7 @@ RUN npm run build
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && install-php-extensions intl zip pdo_pgsql bcmath
+    && install-php-extensions intl zip pdo_pgsql pdo_mysql bcmath
 
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-konekta.ini
 
@@ -38,6 +38,7 @@ RUN mkdir -p \
         storage/logs \
         bootstrap/cache \
     && composer dump-autoload --no-dev --classmap-authoritative \
+    && php artisan storage:link --force \
     && php artisan event:cache \
     && php artisan view:cache
 

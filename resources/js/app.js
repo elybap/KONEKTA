@@ -94,6 +94,11 @@ document.addEventListener('DOMContentLoaded', () => {
         form.classList.remove('is-submitting');
     };
 
+    // Clear any pending submit state left over from a previous navigation.
+    document.querySelectorAll('form').forEach((form)=>{
+        if(form.classList.contains('is-submitting')||form.querySelector('.button-loading'))clearFormLoading(form);
+    });
+
     // Browsers may restore a submitted document from the back/forward cache.
     // Clear pending UI before the restored page is shown.
     window.addEventListener('pageshow',()=>{
@@ -168,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             try{
                                 const body=new FormData();body.append('_token',token||'');
                                 const resend=await fetch(form.dataset.resendUrl,{method:'POST',headers:{'Accept':'application/json','X-CSRF-TOKEN':token||'','X-Requested-With':'XMLHttpRequest'},body});
-                                showToast(resend.ok?'If mail is configured, a verification link is on its way.':resend.status===429?'Please wait before requesting another verification email.':'Could not resend the verification email.');
+                                showToast(resend.ok?'Verification email sent. Check your inbox and spam folder.':resend.status===429?'Please wait before requesting another verification email.':'Could not resend the verification email.');
                             }catch(error){showToast('Could not connect to resend the verification email.')}
                             finally{action.disabled=false}
                         }});

@@ -8,7 +8,7 @@
             <x-logo variant="full" tone="dark" />
             <span class="eyebrow" style="display:block;margin-top:32px">Email verification</span>
             <h1 style="font-size:clamp(2rem,5vw,3.25rem)">Check your inbox</h1>
-            <p>We sent a verification link to <strong>{{ auth()->user()->email }}</strong>.</p>
+            <p>Verification email sent to <strong>{{ auth()->user()->email }}</strong>. Check your inbox and spam folder.</p>
             <p>Verify your email first to post requests, share resources, and send hearts.</p>
 
             @if(app()->environment('local'))

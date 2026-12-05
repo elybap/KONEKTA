@@ -35,6 +35,7 @@ Route::get('/', function () {
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/how-it-works', 'pages.about')->name('how-it-works');
 Route::view('/access', 'pages.access')->name('access');
+Route::view('/free-access', 'pages.access')->name('free-access');
 Route::view('/contact', 'pages.contact')->name('contact');
 Route::view('/style-guide', 'pages.style')->name('style-guide');
 

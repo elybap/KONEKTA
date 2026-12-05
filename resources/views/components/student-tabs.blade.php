@@ -12,7 +12,7 @@
             ['route' => 'connections.index', 'icon' => 'diversity_3', 'label' => 'My Connections',    'active' => request()->routeIs('connections.*'), 'badge' => $pendingIncomingCount],
             ['route' => 'messages.index',    'icon' => 'chat',        'label' => 'Messages',          'active' => request()->routeIs('messages.*'),    'badge' => $unreadMessagesCount],
             ['route' => 'resources.index',   'icon' => 'menu_book',   'label' => 'Resource Library',  'active' => request()->routeIs('resources.*')],
-            ['route' => 'requests.index',    'icon' => 'help',        'label' => 'Help Requests',     'active' => request()->routeIs('requests.*')],
+            ['route' => 'requests.index',    'icon' => 'help',        'label' => 'Help Community',    'active' => request()->routeIs('requests.*')],
             ['route' => null,                'icon' => 'person',      'label' => 'My Profile',        'active' => $ownProfileActive, 'href' => route('profile.show', $tabUser)],
         ];
     @endphp

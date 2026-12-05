@@ -151,7 +151,7 @@
     <div class="footer-inner">
         <a class="brand-link" href="{{ route('home') }}" aria-label="KONEKTA home"><x-logo variant="full" tone="light" /></a>
         <p>Connect. Collaborate. Help Each Other.</p>
-        <nav aria-label="Footer navigation"><a href="{{ route('home') }}">Home</a><a href="{{ route('how-it-works') }}">How It Works</a><a href="{{ route('requests.index') }}">Help</a><a href="{{ route('resources.index') }}">Resources</a><a href="{{ route('contact') }}">Contact</a></nav>
+        <nav aria-label="Footer navigation"><a href="{{ route('home') }}">Home</a><a href="{{ route('how-it-works') }}">How It Works</a><a href="{{ route('requests.index') }}">Help Community</a><a href="{{ route('resources.index') }}">Resource Library</a><a href="{{ route('contact') }}">Contact</a></nav>
         <small>© {{ now()->year }} KONEKTA</small>
     </div>
 </footer>

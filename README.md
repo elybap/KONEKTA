@@ -2,12 +2,14 @@
 
 A responsive Laravel student peer-support platform for help requests, student responses, academic resources, and appreciation messages.
 
+Release notes: see [CHANGELOG.md](CHANGELOG.md).
+
 ## Demo Logins
 
 - Student: `maria@konekta.test` / `password`
 - Admin: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, then run `php artisan db:seed --class=AdminSeeder`
 
-The admin seeder is idempotent and only uses values from the environment. Demo users and content are demonstration data.
+The admin seeder is idempotent and only uses values from the environment. Demo users and content are demonstration data; the demo seeder is skipped automatically when `APP_ENV=production`.
 
 ## Admin Setup
 
@@ -133,6 +135,7 @@ The command reports the mailer, SMTP host/port, message ID, and where to look; i
 | Resend fails | The page shows a friendly retry message. Check `storage/logs/laravel.log` for the safe failure record, then run `php artisan konekta:mail-test recipient@example.com`. |
 
 Production credentials belong only in private `.env` files. `.env.example` contains placeholders and examples only.
+
 ## Setup
 
 1. Create the database:
@@ -250,6 +253,38 @@ MySQL stores file metadata and relative paths; uploaded file contents live on La
 Private resource and attachment files are served through policy-checked application routes. Their absolute server paths are not exposed to students; the admin Resources page shows only the relative resource path.
 
 To inspect files, open the project folder in Explorer and browse the directories above. To inspect metadata in Laragon, select **Database**, open HeidiSQL or phpMyAdmin, choose the configured `konekta` database, then inspect `academic_resources`, `help_requests`, or `users`. Run `php artisan konekta:storage-info` for file counts, total sizes, missing references, and orphan files.
+
+## Deploying to Vercel
+
+The project deploys as a container: `vercel.json` routes every request to the `app` service built from `Dockerfile` (FrankenPHP, PHP 8.4). The Dockerfile installs dependencies, builds Vite assets, links public storage, and caches events and views.
+
+Set these variables in the Vercel project for the Production environment. Values stay private; only the names are documented here.
+
+| Variable | Notes |
+| --- | --- |
+| `APP_NAME` | `KONEKTA` |
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false` |
+| `APP_KEY` | Generate locally with `php artisan key:generate --show` and paste the value. |
+| `APP_URL` | Public HTTPS origin, for example `https://your-app.vercel.app`. |
+| `DB_CONNECTION` | `pgsql` for hosted PostgreSQL (for example Neon) or `mysql`. The image includes both PDO drivers. |
+| `DB_URL` or `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Hosted database credentials. Never use `127.0.0.1` in production. |
+| `DB_SSLMODE` | `require` for most hosted PostgreSQL providers. |
+| `SESSION_DRIVER` | `database` (Vercel-safe). |
+| `CACHE_STORE` | `database` (Vercel-safe). |
+| `QUEUE_CONNECTION` | `sync` unless you run a queue worker. Verification mail is sent synchronously. |
+| `LOG_CHANNEL` | `stderr`. |
+| `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_ENCRYPTION` / `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | Production SMTP. See the SMTP sections above. |
+| `FILESYSTEM_PUBLIC_DRIVER` / `FILESYSTEM_PRIVATE_DRIVER` | Set both to `s3` for persistent uploads. |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` / `AWS_DEFAULT_REGION` | S3 bucket for uploads. `AWS_REGION` and `AWS_ENDPOINT_URL_S3` are also accepted. |
+
+Deployment notes:
+
+- The Vercel container filesystem is ephemeral. Without an S3 bucket, uploads and avatars disappear on redeploy. Use the S3 drivers above for production uploads.
+- Migrations are not run automatically. After deploying a schema change, run `php artisan migrate --force` against the production database from a trusted environment or a one-off task.
+- Do not commit `.env.local` (created by `vercel env pull`). It overrides `.env` locally and may contain production secrets.
+- Redeploy after changing environment variables, confirm the deployment is Ready, and verify the commit SHA matches the revision you reviewed.
+- If `APP_KEY` is missing, requests fail with an encryption-key error. If sessions fail, confirm `SESSION_DRIVER=database` and that the `sessions` table exists.
 
 ## Project Structure
 
