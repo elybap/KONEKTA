@@ -17,7 +17,7 @@ class StoreHelpRequestRequest extends FormRequest
             'title'=>'required|string|max:120',
             'subject'=>'required|string|in:Math,Science,Programming,English,History,Other',
             'description'=>'required|string|min:10|max:5000',
-            'attachment'=>'nullable|file|max:10240|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,png,jpg,jpeg',
+            'attachment'=>'nullable|file|max:4096|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,png,jpg,jpeg',
         ];
     }
 }

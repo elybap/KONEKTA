@@ -5,7 +5,7 @@
     <div class="profile-cover"></div>
     <div class="profile-avatar">
         @if($user->profile_picture)
-            <img src="{{ Storage::url($user->profile_picture) }}" alt="{{ $user->name }}">
+            <img src="{{ Storage::disk('public')->url($user->profile_picture) }}" alt="{{ $user->name }}">
         @else
             {{ $user->initials() }}
         @endif
@@ -241,19 +241,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!tabBar) return;
     const buttons = tabBar.querySelectorAll('[data-profile-tab]');
     const panels = document.querySelectorAll('[data-profile-panel]');
-    buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const selected = btn.dataset.profileTab;
-            buttons.forEach((b) => {
-                const active = b === btn;
-                b.classList.toggle('is-active', active);
-                b.setAttribute('aria-selected', String(active));
-            });
-            panels.forEach((panel) => {
-                panel.hidden = selected !== 'all' && panel.dataset.profilePanel !== selected;
-            });
+
+    const activate = (selected) => {
+        buttons.forEach((b) => {
+            const active = b.dataset.profileTab === selected;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', String(active));
         });
+        panels.forEach((panel) => {
+            panel.hidden = selected !== 'all' && panel.dataset.profilePanel !== selected;
+        });
+    };
+
+    buttons.forEach((btn) => {
+        btn.addEventListener('click', () => activate(btn.dataset.profileTab));
     });
+
+    const hash = window.location.hash.replace('#', '');
+    if (hash && tabBar.querySelector(`[data-profile-tab="${hash}"]`)) {
+        activate(hash);
+    }
 });
 </script>
 @endpush

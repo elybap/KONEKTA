@@ -26,7 +26,7 @@
         <div class="workspace-drawer-header">
             <a class="workspace-drawer-profile" href="{{ route('profile.show', $tabUser) }}">
                 @if($tabUser->profile_picture)
-                    <img src="{{ asset('storage/'.$tabUser->profile_picture) }}"
+                    <img src="{{ Storage::disk('public')->url($tabUser->profile_picture) }}"
                          alt="{{ $tabUser->name }}" class="workspace-drawer-avatar">
                 @else
                     <span class="workspace-drawer-initials">{{ $tabUser->initials() }}</span>

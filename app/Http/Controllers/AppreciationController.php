@@ -12,7 +12,7 @@ class AppreciationController extends Controller
     {
         $appreciation=Appreciation::create(['sender_id'=>$request->user()->id,'recipient_id'=>$request->recipient_id,'message'=>$request->message,'help_request_id'=>$request->help_request_id]);
         $recipient=$appreciation->recipient;
-        $recipient->notifications()->create(['id'=>(string)Str::uuid(),'type'=>'App\\Notifications\\AppreciationNotification','data'=>['message'=>'You received an appreciation message','sender'=>$request->user()->name,'appreciation'=>$request->message,'link'=>route('appreciations.index')],'read_at'=>null]);
+        $recipient->notifications()->create(['id'=>(string)Str::uuid(),'type'=>'App\\Notifications\\AppreciationNotification','data'=>['type'=>'appreciation','message'=>'You received an appreciation message','sender'=>$request->user()->name,'sender_id'=>$request->user()->id,'appreciation'=>$request->message,'link'=>route('profile.show',$recipient)],'read_at'=>null]);
         return back()->with('success','Your appreciation was sent.');
     }
 }

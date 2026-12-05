@@ -142,17 +142,10 @@ class Conversation extends Model
         $two = max($userA->id, $userB->id);
 
         return DB::transaction(function () use ($one, $two): self {
-            $conversation = self::query()
-                ->where('user_one_id', $one)
-                ->where('user_two_id', $two)
-                ->first();
-
-            if (! $conversation) {
-                $conversation = self::create([
-                    'user_one_id' => $one,
-                    'user_two_id' => $two,
-                ]);
-            }
+            $conversation = self::query()->createOrFirst([
+                'user_one_id' => $one,
+                'user_two_id' => $two,
+            ]);
 
             $conversation->participants()->syncWithoutDetaching([$one, $two]);
 

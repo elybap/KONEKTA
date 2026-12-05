@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AcademicResource;
 use App\Models\Connection;
 use App\Models\Conversation;
+use App\Models\HelpRequest;
 use App\Models\Love;
 use App\Models\User;
 use App\Notifications\LoveReceivedNotification;
@@ -140,6 +141,51 @@ class NotificationTest extends TestCase
             ->get(route('resources.preview', $resource));
 
         Notification::assertNothingSent();
+    }
+
+    // ----------------------------------------------------------------
+    // Appreciation and help response notifications
+    // ----------------------------------------------------------------
+
+    public function test_appreciation_creates_notification_with_recipient_profile_link(): void
+    {
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+
+        $this->actingAs($sender)->post(route('appreciations.store'), [
+            'recipient_id' => $recipient->id,
+            'message'      => 'Thanks for explaining that clearly',
+        ])->assertRedirect();
+
+        $notification = $recipient->notifications()->first();
+
+        $this->assertNotNull($notification);
+        $this->assertSame('appreciation', $notification->data['type']);
+        $this->assertSame(route('profile.show', $recipient), $notification->data['link']);
+    }
+
+    public function test_help_response_creates_notification_with_request_link(): void
+    {
+        $owner = User::factory()->create();
+        $responder = User::factory()->create();
+
+        $helpRequest = HelpRequest::create([
+            'user_id'     => $owner->id,
+            'title'       => 'Need help with arrays',
+            'subject'     => 'Programming',
+            'description' => 'I need a detailed explanation of array indexing.',
+            'status'      => 'open',
+        ]);
+
+        $this->actingAs($responder)->post(route('requests.respond', $helpRequest), [
+            'response' => 'Use a range based on the list length.',
+        ])->assertRedirect();
+
+        $notification = $owner->notifications()->first();
+
+        $this->assertNotNull($notification);
+        $this->assertSame('response', $notification->data['type']);
+        $this->assertSame(route('requests.show', $helpRequest), $notification->data['link']);
     }
 
     // ----------------------------------------------------------------

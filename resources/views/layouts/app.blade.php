@@ -72,6 +72,8 @@
                                 $icon = match($data['type'] ?? '') {
                                     'love_received' => 'favorite',
                                     'shared_file_activity' => 'description',
+                                    'appreciation' => 'volunteer_activism',
+                                    'response' => 'forum',
                                     default => 'notifications',
                                 };
                                 $isLove = ($data['type'] ?? '') === 'love_received';
@@ -99,7 +101,7 @@
                 </div>
                 <a class="profile-chip" href="{{ route('profile.show',auth()->user()) }}" aria-label="Open profile">
                     @if(auth()->user()->profile_picture)
-                        <img src="{{ asset('storage/'.auth()->user()->profile_picture) }}" alt="{{ auth()->user()->name }}">
+                        <img src="{{ Storage::disk('public')->url(auth()->user()->profile_picture) }}" alt="{{ auth()->user()->name }}">
                     @else
                         <span class="initials-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>
                     @endif

@@ -105,7 +105,7 @@ class HelpRequestController extends Controller
     {
         $helpRequest->responses()->create(['user_id'=>$request->user()->id,'response'=>$request->validated('response')]);
         if ($helpRequest->status==='open') $helpRequest->update(['status'=>'in_progress']);
-        $helpRequest->user->notifications()->create(['id'=>(string)Str::uuid(),'type'=>'App\\Notifications\\ResponseNotification','data'=>['message'=>'A student responded to your help request','request_id'=>$helpRequest->id,'request_title'=>$helpRequest->title],'read_at'=>null]);
+        $helpRequest->user->notifications()->create(['id'=>(string)Str::uuid(),'type'=>'App\\Notifications\\ResponseNotification','data'=>['type'=>'response','message'=>'A student responded to your help request','request_id'=>$helpRequest->id,'request_title'=>$helpRequest->title,'link'=>route('requests.show',$helpRequest)],'read_at'=>null]);
         return back()->with('success','Your response was posted.');
     }
 
