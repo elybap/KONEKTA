@@ -32,7 +32,7 @@ class ProfileController extends Controller
         $user=$request->user(); $data=$request->validated(); unset($data['avatar']);
         if ($request->hasFile('avatar')) {
             if ($user->profile_picture) Storage::disk('public')->delete($user->profile_picture);
-            $data['profile_picture']=$request->file('avatar')->store('avatars','public');
+            $data['profile_picture']=$request->file('avatar')->store('avatars',['disk'=>'public']);
         }
         $user->update($data);
         return redirect()->route('profile.show',$user)->with('success','Profile updated.');

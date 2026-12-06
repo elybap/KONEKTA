@@ -35,7 +35,7 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         $picture = isset($input['profile_picture']) && $input['profile_picture'] instanceof \Illuminate\Http\UploadedFile
-            ? $input['profile_picture']->store('avatars', 'public')
+            ? $input['profile_picture']->store('avatars', ['disk' => 'public'])
             : null;
 
         return DB::transaction(function () use ($input, $picture) {

@@ -5,6 +5,7 @@
 .env.*
 !.env.example
 database/database.sqlite
+mail-service
 node_modules
 tests
 vendor

@@ -20,6 +20,11 @@ RUN npm run build
 # ==========================================
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && update-ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && install-php-extensions \
         intl \

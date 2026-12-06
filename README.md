@@ -278,21 +278,23 @@ New tables/columns added:
 
 ## Where files are stored
 
-The database stores file metadata and relative paths. Locally, uploaded contents live on Laravel filesystem disks under `storage/`; production uses S3 disks so uploads survive redeploys.
+The database stores file metadata and relative paths. Locally, uploaded contents live on Laravel filesystem disks under `storage/`; production uses S3-compatible disks (Cloudflare R2) so uploads survive redeploys.
 
-- Academic resources use the private disk at `storage/app/private/academic-resources/` locally and the private S3 bucket in production. The `academic_resources` table stores `file_path`, `original_file_name`, `mime_type`, and `file_size` (use the database named by `DB_DATABASE` in `.env`).
-- Help-request attachments use the private disk at `storage/app/private/request-attachments/` locally and the private S3 bucket in production. The `help_requests` table stores the attachment path, original name, MIME type, and size.
-- Profile avatars use the public disk at `storage/app/public/avatars/` locally and the public S3 bucket in production. The `users.profile_picture` column stores the relative path.
+- Academic resources use the private disk at `storage/app/private/academic-resources/` locally and the private R2 bucket in production. The `academic_resources` table stores `file_path`, `original_file_name`, `mime_type`, and `file_size` (use the database named by `DB_DATABASE` in `.env`).
+- Help-request attachments use the private disk at `storage/app/private/request-attachments/` locally and the private R2 bucket in production. The `help_requests` table stores the attachment path, original name, MIME type, and size.
+- Profile avatars use the public disk at `storage/app/public/avatars/` locally and the public R2 bucket in production. The `users.profile_picture` column stores the relative path.
 
-Private resource and attachment files are served through policy-checked application routes. Their absolute server paths are not exposed to students; the admin Resources page shows only the relative resource path. Avatars use a public URL generated from `AWS_PUBLIC_URL` or `AWS_URL`.
+Private resource and attachment files are served through policy-checked application routes. Their absolute server paths are not exposed to students; the admin Resources page shows only the relative resource path. Avatars use a public URL generated from the public R2 host (`AWS_PUBLIC_URL` or `AWS_URL`).
 
 To inspect local files, open the project folder in Explorer and browse the directories above. To inspect metadata, use the configured `DB_DATABASE`, then inspect `academic_resources`, `help_requests`, or `users`. Run `php artisan konekta:storage-info` for local file counts, total sizes, missing references, and orphan files.
 
 ## Deploying to Vercel
 
-The project deploys as a container: `vercel.json` routes every request to the `app` service built from `Dockerfile` (FrankenPHP, PHP 8.4). The Dockerfile installs dependencies, builds Vite assets, and caches events and views. Uploads are not written to the container filesystem; production uses S3 for persistent files.
+The project deploys as a container: `vercel.json` routes every request to the `app` service built from `Dockerfile` (FrankenPHP, PHP 8.4). The Dockerfile installs dependencies, builds Vite assets, and caches events and views. Uploads are not written to the container filesystem; production uses Cloudflare R2 (S3-compatible) for persistent files and Aiven for MySQL for the database.
 
-Set these variables in the Vercel project for the Production environment. Values stay private; only the names are documented here.
+For the complete release, rollback, and mobile verification procedure, see [`docs/VERCEL_RELEASE.md`](docs/VERCEL_RELEASE.md).
+
+Set these variables in the Vercel project for the Production environment. Values stay private; only the names are documented here. A copy-ready template lives in `.env.vercel.example`.
 
 | Variable | Notes |
 | --- | --- |
@@ -301,9 +303,10 @@ Set these variables in the Vercel project for the Production environment. Values
 | `APP_DEBUG` | `false` |
 | `APP_KEY` | Generate locally with `php artisan key:generate --show` and paste the value. |
 | `APP_URL` | Public HTTPS origin, for example `https://your-app.vercel.app`. |
-| `DB_CONNECTION` | `pgsql` for hosted PostgreSQL (for example Neon) or `mysql`. The image includes both PDO drivers. |
-| `DATABASE_URL` (PostgreSQL) or `DB_URL` / `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Hosted database credentials. PostgreSQL reads `DATABASE_URL`; other drivers read `DB_URL`. Never use `127.0.0.1` in production. |
-| `DB_SSLMODE` | `require` for most hosted PostgreSQL providers. |
+| `DB_CONNECTION` | `mysql` for Aiven for MySQL. The image includes the PDO MySQL driver. |
+| `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Aiven for MySQL connection details. `DB_URL` is also accepted. Never use `127.0.0.1` in production. |
+| `MYSQL_ATTR_SSL_CA` | Absolute path to a CA bundle inside the container. Debian ships `/etc/ssl/certs/ca-certificates.crt`; use the Aiven project CA path if your service uses one. |
+| `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` | `true` to verify the Aiven certificate hostname (default when `MYSQL_ATTR_SSL_CA` is set). |
 | `SESSION_DRIVER` | `database` (Vercel-safe). |
 | `SESSION_SECURE_COOKIE` | `true` when `APP_URL` is HTTPS. |
 | `CACHE_STORE` | `database` (Vercel-safe). |
@@ -312,36 +315,50 @@ Set these variables in the Vercel project for the Production environment. Values
 | `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_ENCRYPTION` / `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` / `MAIL_TIMEOUT` | Production SMTP. `MAIL_TIMEOUT` defaults to 10 seconds. See the SMTP sections above. |
 | `FILESYSTEM_DISK` | `s3` for persistent uploads. |
 | `FILESYSTEM_PUBLIC_DRIVER` / `FILESYSTEM_PRIVATE_DRIVER` | Set both to `s3` for persistent uploads. |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` / `AWS_DEFAULT_REGION` | Private S3 bucket for resources and attachments. `AWS_REGION` and `AWS_ENDPOINT_URL_S3` are also accepted. |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_BUCKET` | R2 API token and the private bucket for resources and attachments. |
+| `AWS_DEFAULT_REGION` | `auto` for Cloudflare R2. |
+| `AWS_ENDPOINT_URL_S3` | `https://<account-id>.r2.cloudflarestorage.com`. |
+| `AWS_USE_PATH_STYLE_ENDPOINT` | `true` for Cloudflare R2. |
 | `AWS_PUBLIC_BUCKET` | Public bucket for avatars. Required when the public driver is `s3`; set it to `AWS_BUCKET` only if you intentionally use one bucket. |
-| `AWS_PUBLIC_URL` or `AWS_URL` | Public base URL for the public bucket. Required when the public driver is `s3`. |
+| `AWS_PUBLIC_URL` or `AWS_URL` | Public base URL for the public bucket (r2.dev URL or custom domain). Required when the public driver is `s3`. |
+| `AWS_REQUEST_CHECKSUM_CALCULATION` | `when_required` for R2 compatibility. |
 | `UPLOAD_RESOURCE_MAX_KB` | Resource/attachment limit in KB. Defaults to `4096` (4 MB). |
 | `UPLOAD_AVATAR_MAX_KB` | Avatar limit in KB. Defaults to `2048` (2 MB). |
 
-### Production S3 setup
+### Production R2 setup
 
-1. Create a private bucket for academic resources and help-request attachments. Create a separate public bucket for avatars when possible. A single bucket works only if its policy grants public read access to the avatar prefix and keeps resource and attachment prefixes private.
-2. Set `AWS_BUCKET` to the private bucket, `AWS_PUBLIC_BUCKET` to the public bucket, and `AWS_PUBLIC_URL` to the public bucket base URL. If you intentionally use one bucket, set `AWS_PUBLIC_BUCKET` to the same name as `AWS_BUCKET`. For AWS S3, the URL is usually `https://{public-bucket}.s3.{region}.amazonaws.com`. For an S3-compatible provider, use its public endpoint.
-3. Set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, and, for non-AWS providers, `AWS_ENDPOINT_URL_S3`. Set `FILESYSTEM_DISK=s3` and both filesystem drivers to `s3`.
-4. Grant public bucket access only to the avatar prefix. Do not make the private bucket public. Public avatars use stable public URLs; signed URLs are the stricter alternative but require application changes because the current avatar UI expects a public URL.
-5. After deploying, upload an avatar and a resource, confirm the avatar URL loads, confirm the private resource still downloads through its authorized route, then redeploy and confirm both objects persist.
+1. In Cloudflare R2, create a private bucket for academic resources and help-request attachments, and a separate public bucket for avatars. Do not share one bucket between private files and public avatars.
+2. For the public bucket, enable the Public Development URL (r2.dev) or connect a custom domain, then set `AWS_PUBLIC_URL` to that HTTPS host. R2 applies access at the bucket level and does not support public per-object ACLs. KONEKTA stores avatars without requesting `public-read`, so the bucket's public host serves them.
+3. Create an R2 API token with Object Read & Write access to both buckets. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` to that token.
+4. Set `AWS_BUCKET` to the private bucket, `AWS_PUBLIC_BUCKET` to the public bucket, `AWS_DEFAULT_REGION=auto`, `AWS_ENDPOINT_URL_S3=https://<account-id>.r2.cloudflarestorage.com`, and `AWS_USE_PATH_STYLE_ENDPOINT=true`. Keep `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`.
+5. Set `FILESYSTEM_DISK=s3`, `FILESYSTEM_PRIVATE_DRIVER=s3`, and `FILESYSTEM_PUBLIC_DRIVER=s3`.
+6. After deploying, upload an avatar and a resource, confirm the avatar URL loads, confirm the private resource still downloads through its authorized route, then redeploy and confirm both objects persist.
+
+### Upload size and Vercel limits
+
+- Vercel Functions accept request bodies up to **4.5 MB**; the 20 MiB beta applies only to the Node.js, Python, and Bun runtimes, not the container runtime. The current limits are 4 MB for resources and 2 MB for avatars, so they fit. A request above 4.5 MB is rejected with HTTP 413 before Laravel sees it. For larger files, implement presigned direct-to-R2 uploads.
+- Response bodies over 4.5 MB must be streamed. Resource previews and downloads already use `response()->stream()` and `Storage::download()`, so large files are not buffered in memory.
+- Keep `UPLOAD_RESOURCE_MAX_KB` below ~4500 KB unless presigned uploads are added. `docker/php.ini` (8 MB upload, 9 MB post) is intentionally above the app limits; the Vercel platform cap still applies first.
 
 Deployment notes:
 
-- The Vercel container filesystem is ephemeral. Without an S3 bucket, uploads and avatars disappear on redeploy. Use the S3 drivers above for production uploads.
+- The Vercel container filesystem is ephemeral. Without R2, uploads and avatars disappear on redeploy. Use the S3 drivers above for production uploads.
 - If the public driver is `s3` but `AWS_PUBLIC_BUCKET` or the public URL is missing, production logs a warning and avatar URLs are invalid. Set the public bucket name and `AWS_PUBLIC_URL`/`AWS_URL` before uploading avatars.
-- Migrations are not run automatically. After deploying a schema change, run `php artisan migrate --force` against the production database from a trusted environment or a one-off task.
+- Migrations are not run automatically. After deploying a schema change, back up the Aiven database and run `php artisan migrate --force` against it from a trusted environment or a one-off task.
+- `mail-service/` is excluded from the Docker and Vercel build contexts. Production sends mail through SMTP; the Node bridge is for local development only.
+- `php artisan konekta:storage-info` reports `s3://bucket/prefix` locations for S3 disks, so it is safe to run against production storage.
 - Do not commit `.env.local` (created by `vercel env pull`). It overrides `.env` locally and may contain production secrets.
 - Redeploy after changing environment variables, confirm the deployment is Ready, and verify the commit SHA matches the revision you reviewed.
 - If `APP_KEY` is missing, requests fail with an encryption-key error. If sessions fail, confirm `SESSION_DRIVER=database` and that the `sessions` table exists.
 
 ### Production go-live checklist
 
-1. Set every variable in the table above in Vercel (Production scope). Confirm `AWS_BUCKET`, `AWS_PUBLIC_BUCKET` (if separate), and `AWS_PUBLIC_URL`/`AWS_URL` are present.
-2. Back up the production database before any migration.
+1. Set every variable in the table above in Vercel (Production scope). Confirm `AWS_BUCKET`, `AWS_PUBLIC_BUCKET`, `AWS_PUBLIC_URL`, and `MYSQL_ATTR_SSL_CA` are present.
+2. Back up the Aiven database before any migration (Aiven backup/snapshot or `mysqldump`).
 3. Run `php artisan migrate --force` only if a new migration was added.
 4. Deploy, confirm the Vercel build is Ready, and that the deployed commit SHA equals local `git rev-parse HEAD`.
-5. Post-deploy checks: open a resource preview as a second verified account; upload a 3 MB resource (accepted) and a 5 MB resource (rejected with the limit message); upload a profile picture; confirm the verification page has no Mailpit line and the login button shows no stray glyph.
+5. Post-deploy checks: open a resource preview as a second verified account; upload a 3 MB resource (accepted) and a 4.1 MB resource (rejected by the app's 4 MB limit); a 5 MB upload should return the platform's 413 before Laravel runs; upload a profile picture; confirm the verification page has no Mailpit line and the login button shows no stray glyph.
+6. Redeploy and confirm the avatar and the resource still load, proving R2 persistence.
 
 ## Project Structure
 

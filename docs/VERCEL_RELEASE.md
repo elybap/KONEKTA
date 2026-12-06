@@ -1,0 +1,148 @@
+# Vercel release runbook
+
+This runbook covers production releases for KONEKTA on Vercel (container/FrankenPHP), Aiven for MySQL, and Cloudflare R2.
+
+## 1. Branch model
+
+- `main` is the production branch. Protect it in GitHub: require a pull request, at least one review, and passing checks before merge.
+- `fix/*` and `feat/*` are work branches. Vercel creates Preview deployments for them.
+- Never deploy a feature branch directly to Production. Merge it into `main` through a pull request.
+- Do not force-push or rewrite shared branches. Revert a bad change with a new commit/PR.
+
+## 2. One-time Vercel setup
+
+- The project is linked by `.vercel/project.json` (`projectName: konekta`).
+- Set **Production Branch** to `main` in Vercel → Settings → Git.
+- Leave Preview deployments enabled for all other branches.
+- The framework preset is **Other/None**. The runtime comes from `vercel.json` + `Dockerfile`; do not add a dashboard build command or output directory.
+- Enable **Deployment Protection** for Preview deployments only. Production must stay public so students can open it.
+- Set `APP_URL` to the exact production origin: `https://...`, no trailing slash, never `localhost`.
+
+## 3. Environment isolation
+
+| Scope | Database | R2 buckets | APP_KEY |
+| --- | --- | --- | --- |
+| Production | Aiven production service | Private + public production buckets | Production key |
+| Preview | Separate Aiven database/service | Separate private + public buckets | Separate key |
+| Development | Local MySQL (`konekta`) | Local disks or a dev bucket | Local key |
+
+Never point Preview or Development at the production database or production buckets. Delete old Preview branches/deployments periodically.
+
+Store all values in Vercel → Settings → Environment Variables. Never commit a filled-in `.env` file. `.env.vercel.example` is the template.
+
+## 4. Pre-release checks
+
+Run locally before opening the PR:
+
+```bash
+php artisan test
+npm run build
+php artisan view:cache
+git status --short
+git diff --check
+```
+
+Also confirm:
+
+- No `.env`, `.sql`, backup, `node_modules`, `vendor`, or `public/build` files are tracked.
+- New migrations work on MySQL (foreign keys and `enum` are supported; avoid PlanetScale).
+- No migration deletes or rewrites production data without a backup and a rollback plan.
+- `.env.vercel.example` and `README.md` list any new environment variables.
+- The upload limits still fit Vercel's 4.5 MB request cap (`UPLOAD_RESOURCE_MAX_KB` below ~4500).
+
+## 5. Release procedure
+
+1. Open a pull request into `main`. Wait for review and all checks.
+2. Merge the PR. Record the resulting commit SHA:
+   ```bash
+   git rev-parse HEAD
+   ```
+3. Vercel builds Production automatically from `main`. Wait until the deployment is **Ready**.
+4. If a new migration was added:
+   - Back up the Aiven database first (Aiven backup/snapshot or `mysqldump`).
+   - Run the migration from a trusted environment against the Aiven database:
+     ```bash
+     php artisan migrate --force
+     ```
+   - Never run migrations inside a web request or on container boot.
+   - Use `migrate --force` only; Laravel blocks destructive commands in production.
+5. Confirm the deployed commit SHA matches the SHA you reviewed.
+6. Run the post-deploy checks in section 7.
+7. Complete the mobile test sheet in section 8.
+
+### Rollback
+
+- **App-only rollback:** Vercel → Deployments → select the previous **Ready** deployment → **Promote/Rollback**. This does not undo database changes.
+- **Backward-compatible migration:** roll back the app only; leave the migration in place.
+- **Destructive migration:** restore the Aiven backup, then ship a forward fix. Do not rely on a down-migration in production.
+- **Bad commit:** open a revert PR. Do not `git reset --hard` or force-push `main`.
+
+## 6. Environment variable changes
+
+1. Update the value in Vercel → Settings → Environment Variables (Production scope).
+2. Redeploy. Vercel does not apply changed variables to existing deployments.
+3. Confirm the new deployment is Ready and the health check passes.
+
+## 7. Post-deploy checks
+
+Replace `<production-url>` with the real HTTPS origin.
+
+```bash
+curl -sS -o /dev/null -w "%{http_code}\n" https://<production-url>/up
+curl -sS -o /dev/null -w "%{http_code}\n" https://<production-url>/
+curl -sS -o /dev/null -w "%{http_code}\n" https://<production-url>/login
+curl -sS -o /dev/null -w "%{http_code}\n" https://<production-url>/register
+curl -sS -o /dev/null -w "%{http_code}\n" https://<production-url>/.env
+curl -sS -o /dev/null -w "%{http_code}\n" https://<production-url>/storage/logs/laravel.log
+```
+
+Expected: `/up`, `/`, `/login`, and `/register` return `200`; `/.env` and `/storage/logs/laravel.log` return `404`.
+
+Then verify:
+
+- Register a test student, receive the verification email, and confirm the link opens the production host (not localhost).
+- Log in and out as a student and as an admin.
+- Upload a resource, open its preview, and download it.
+- Upload an avatar and confirm it loads through `AWS_PUBLIC_URL`.
+- Redeploy and confirm the avatar and resource still load (R2 persistence).
+
+## 8. Mobile test sheet
+
+Do this on a phone using mobile data, not home Wi-Fi, with the Production URL:
+
+- Home loads; the header menu opens; there is no sideways scrolling.
+- Register; receive the verification email on the phone; tap the button; land on the home page with the verified notice.
+- Log in and out as a student and as the admin.
+- Upload a file from the gallery/camera roll and from Files; open the preview (use the "Open PDF" fallback on mobile); download it.
+- Send a heart; open the profile; open the admin dashboard.
+- Buttons are at least 44px; text is readable; cards do not overlap.
+
+## 9. Troubleshooting
+
+### Vercel Authentication blocks the site
+
+If every path returns `302` to `https://vercel.com/sso-api?...`, Deployment Protection is on. This applies to Production too and means students cannot open the app.
+
+- Vercel → Project → Settings → Deployment Protection → set **Vercel Authentication** to **Standard Protection** (Preview only) or disable it for Production.
+- Keep protection on for Preview deployments if you want, but Production must be public.
+- Redeploy is not required for this setting to take effect.
+
+### The project domain is not `konekta.vercel.app`
+
+This project uses the team-scoped domain `https://<project>-<team>.vercel.app` (currently `https://konekta-ely-6b6e.vercel.app`). The bare `https://konekta.vercel.app` domain is not this deployment; do not share it. Confirm the canonical domain in Vercel → Project → Domains.
+
+### A branch alias returns `DEPLOYMENT_NOT_FOUND`
+
+That branch has no deployment for this project. In particular, `main` may still point at the initial commit. Either merge the release commit into `main` and let it deploy, or set the Production Branch to the branch that actually builds the app.
+
+## 10. Deferred: uploads above 4.5 MB
+
+Vercel Functions cap request bodies at 4.5 MB. The current 4 MB resource and 2 MB avatar limits fit. Supporting larger files requires presigned direct-to-R2 uploads:
+
+1. Add an authenticated endpoint that validates size/MIME and returns a presigned `PUT` URL plus an object key.
+2. Upload the file directly from the browser to R2 (enable CORS for the production origin).
+3. Add a confirm endpoint that verifies the object with `HEAD`, then creates the database row.
+4. Keep the current server-side upload path as a fallback for small files.
+5. Do not raise `UPLOAD_RESOURCE_MAX_KB` above ~4500 until this is implemented and tested on mobile.
+
+Large downloads and previews are already streamed, so the 4.5 MB response cap does not apply to them.

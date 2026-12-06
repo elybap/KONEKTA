@@ -29,7 +29,7 @@ class KonektaStorageInfo extends Command
 
         foreach (self::AREAS as $area) {
             $disk = Storage::disk($area['disk']);
-            $folder = $disk->path($area['directory']);
+            $folder = $this->location($disk, $area['disk'], $area['directory']);
             $files = collect($disk->allFiles($area['directory']))
                 ->map(fn (string $path) => $this->normalize($path));
             $records = $area['model']::query()
@@ -62,7 +62,7 @@ class KonektaStorageInfo extends Command
             }
         }
 
-        $this->table(['Area', 'Disk', 'Absolute folder', 'Files', 'Total size', 'Missing refs', 'Orphan files'], $summaries);
+        $this->table(['Area', 'Disk', 'Location', 'Files', 'Total size', 'Missing refs', 'Orphan files'], $summaries);
 
         $this->line('Missing database references:');
         $this->table(['Area', 'Record ID', 'Stored path'], $missingRows);
@@ -71,6 +71,17 @@ class KonektaStorageInfo extends Command
         $this->table(['Area', 'Relative path', 'Size'], $orphanRows);
 
         return self::SUCCESS;
+    }
+
+    private function location($disk, string $diskName, string $directory): string
+    {
+        if (config("filesystems.disks.{$diskName}.driver") === 'local') {
+            return $disk->path($directory);
+        }
+
+        $bucket = config("filesystems.disks.{$diskName}.bucket");
+
+        return $bucket ? "s3://{$bucket}/{$directory}" : "{$diskName}:{$directory}";
     }
 
     private function normalize(string $path): string
