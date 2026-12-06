@@ -188,6 +188,41 @@ Production credentials belong only in private `.env` files. `.env.example` conta
 php artisan test
 ```
 
+## If something breaks
+
+Start with the read-only diagnostics, then clear stale caches:
+
+```bash
+php artisan about
+php artisan konekta:dev-check
+php artisan optimize:clear
+```
+
+On PowerShell, inspect the log with `Get-Content storage/logs/laravel.log -Tail 100`; on macOS/Linux use `tail -n 100 storage/logs/laravel.log`. The log records the exception class and location. Never paste `.env` values or SMTP credentials into a ticket.
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Every page returns 500 | Missing `APP_KEY`, database unreachable, or an unreadable storage disk | Run `php artisan key:generate` if `APP_KEY` is empty, confirm `DB_*` values, then check the log. |
+| Login loops back to `/login` | Sessions cannot persist | Confirm `SESSION_DRIVER=database`, the `sessions` table exists (`php artisan migrate`), and `APP_URL` matches the browser host. Run `php artisan config:clear`. |
+| Login says the account is inactive | `users.is_active` is false | Ask an administrator to reactivate the account. |
+| Verification or reset email never arrives | SMTP host/port/credentials are wrong, or the message went to spam | Run `php artisan konekta:mail-test you@example.com`, check Mailpit at `http://localhost:8025` in local mode, and recheck the provider setup above. |
+| “We could not send… email right now” | The mailer failed but the page stayed up | Check `storage/logs/laravel.log` for `Verification email delivery failed` / `Password reset email delivery failed`. Fix SMTP, then retry. |
+| Uploaded file says “File unavailable” | The stored file is missing or the disk is not reachable | Check `storage/app/private/` locally, or the S3 bucket/key/credentials in production. Run `php artisan konekta:storage-info`. |
+| Error 419 | The session or CSRF token expired | Refresh the page and submit the form again. |
+| Error 429 | A rate limit was hit (login, uploads, feedback, password reset) | Wait for the window to pass, then retry. |
+| Error 403 | The account lacks permission | Sign in with the owner account or an administrator account. |
+| Error 404 | The address is wrong, or the record was removed | Use the navigation or go back home. |
+| Frontend styles/scripts missing | `public/build` is stale or absent | Run `npm ci` and `npm run build`. |
+| Changes to `.env` are ignored | Configuration is cached | Run `php artisan config:clear` and restart the app process. |
+
+Failure containment is intentional:
+
+- **Mail failures cannot break login or page loads.** Verification, resend, and password-reset delivery are wrapped; the user gets a friendly retry message and the log records only the user id and exception class.
+- **Queue failures cannot break login or page loads.** `QUEUE_CONNECTION=sync` is the default and verification mail is synchronous; no worker is required. Database notifications are written synchronously.
+- **Storage failures cannot break login or page loads.** Missing or unreachable files render the “File unavailable” page instead of throwing.
+- **Error pages are self-contained.** The branded 403/404/419/429/500 pages use inline CSS, so they still render when the Vite build or storage layer is unavailable. Set `APP_DEBUG=false` in production so the 500 page never exposes exception details.
+- **Test the safety net locally:** `php artisan test --filter=SmokeTest` and `php artisan test --filter=FailureToleranceTest`.
+
 ## Features
 
 - Livewire starter-kit authentication

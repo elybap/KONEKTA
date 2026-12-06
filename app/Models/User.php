@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -221,6 +222,22 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         }
 
         return $sent;
+    }
+
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        try {
+            parent::sendPasswordResetNotification($token);
+        } catch (Throwable $exception) {
+            Log::warning('Password reset email delivery failed.', [
+                'user_id' => $this->getKey(),
+                'exception_class' => $exception::class,
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => 'We could not send a password reset email right now. Please try again shortly.',
+            ]);
+        }
     }
 
     /**
