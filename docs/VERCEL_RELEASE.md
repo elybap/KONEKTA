@@ -139,7 +139,7 @@ Fix:
    SHOW TABLES LIKE 'cache%';
    ```
 3. If `CACHE_STORE` is `redis`, `memcached`, or another external store, provision it or switch to `database` (preferred) and create the tables.
-4. As a temporary stopgap, set `CACHE_STORE=file` and redeploy. File cache works in the container, but it is per-instance and is lost on redeploy, so it only unblocks login for testing.
+4. This build gives the rate limiter its own `limiter-failover` store: it uses the database cache when available and falls back to `CACHE_LIMITER_PATH` (default `/tmp/konekta-limiter`) when the database cache fails. Redeploying this commit makes login and passkey throttling work even before the cache table is fixed. The file fallback is per-instance, so still fix the cache table for shared, durable limits.
 5. Redeploy after the change. A login POST with empty fields should return `302` back to `/login`, and a real login should succeed. Check Vercel → Deployment → Runtime Logs for the exact cache/DB exception if it persists.
 
 ### Vercel Authentication blocks a domain

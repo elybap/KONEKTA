@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate Limiter Cache Store
+    |--------------------------------------------------------------------------
+    |
+    | Login, passkeys, uploads, feedback, and verification links are throttled.
+    | A broken default cache store must not break those routes, so the limiter
+    | prefers the database cache and falls back to a writable file store.
+    |
+    */
+
+    'limiter' => env('CACHE_LIMITER_STORE', 'limiter-failover'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
     |
@@ -102,6 +115,19 @@ return [
             'stores' => [
                 'database',
                 'array',
+            ],
+        ],
+
+        'limiter-file' => [
+            'driver' => 'file',
+            'path' => env('CACHE_LIMITER_PATH', rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'konekta-limiter'),
+        ],
+
+        'limiter-failover' => [
+            'driver' => 'failover',
+            'stores' => [
+                'database',
+                'limiter-file',
             ],
         ],
 
