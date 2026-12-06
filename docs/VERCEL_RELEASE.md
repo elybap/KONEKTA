@@ -119,6 +119,29 @@ Do this on a phone using mobile data, not home Wi-Fi, with the Production URL:
 
 ## 9. Troubleshooting
 
+### Login POST returns 500, but GET /login loads
+
+This is a production cache-store failure, not a credentials problem. The login POST is wrapped in `throttle:login`, so the rate limiter hits the cache before validation runs. If the cache store is unavailable, every throttled route returns 500 while unthrottled pages still work.
+
+Confirm the pattern:
+
+- `POST /login` → `500`
+- `GET /passkeys/login/options` → `500`
+- `POST /forgot-password` (empty) → `302`
+- `POST /register` (empty) → `302`
+- `GET /login` → `200`
+
+Fix:
+
+1. Check the production `CACHE_STORE` value. If it is `database`, the `cache` and `cache_locks` tables must exist in the Aiven database.
+2. Back up the database, then run `php artisan migrate --force` from a trusted environment with the production environment loaded, and confirm:
+   ```sql
+   SHOW TABLES LIKE 'cache%';
+   ```
+3. If `CACHE_STORE` is `redis`, `memcached`, or another external store, provision it or switch to `database` (preferred) and create the tables.
+4. As a temporary stopgap, set `CACHE_STORE=file` and redeploy. File cache works in the container, but it is per-instance and is lost on redeploy, so it only unblocks login for testing.
+5. Redeploy after the change. A login POST with empty fields should return `302` back to `/login`, and a real login should succeed. Check Vercel → Deployment → Runtime Logs for the exact cache/DB exception if it persists.
+
 ### Vercel Authentication blocks a domain
 
 If every path on a domain returns `302` to `https://vercel.com/sso-api?...`, Deployment Protection is on for that domain. This is expected for Preview and team aliases; it must **not** apply to the public Production origin, or students will be asked to sign in to Vercel.
