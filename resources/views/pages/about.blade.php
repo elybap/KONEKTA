@@ -1,0 +1,3 @@
+@extends('layouts.app')
+@section('title','How It Works — KONEKTA')
+@section('content')<section class="hero-section gradient-pastel"><div class="hero-inner"><div><span class="eyebrow">How it works</span><h1>Better together.</h1><p>Peer-to-peer learning works because explaining a concept strengthens understanding and hearing it from a fellow student often makes it click.</p><a class="button button-accent" href="{{ route('register') }}">Join KONEKTA</a></div><div class="hero-card"><span class="eyebrow">Three simple steps</span><h3>Ask · Help · Share</h3><p>Ask when you are stuck, offer help when you can, and share useful study materials with students across schools.</p></div></div></section>@endsection

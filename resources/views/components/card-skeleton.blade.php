@@ -1,0 +1,1 @@
+<div {{ $attributes->merge(['class'=>'card skeleton-card']) }} aria-hidden="true"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line" style="width:82%"></div><div class="skeleton skeleton-line" style="width:55%"></div></div>

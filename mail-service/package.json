@@ -1,0 +1,19 @@
+{
+  "name": "konekta-mail-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local SMTP delivery service for KONEKTA's Laravel application",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "test-send": "node send-test-message.js"
+  },
+  "dependencies": {
+    "dotenv": "18.0.10",
+    "nodemailer": "10.6.3"
+  }
+}
