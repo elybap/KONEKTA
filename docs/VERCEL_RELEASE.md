@@ -16,7 +16,7 @@ This runbook covers production releases for KONEKTA on Vercel (container/Franken
 - Leave Preview deployments enabled for all other branches.
 - The framework preset is **Other/None**. The runtime comes from `vercel.json` + `Dockerfile`; do not add a dashboard build command or output directory.
 - Enable **Deployment Protection** for Preview deployments only. Production must stay public so students can open it.
-- Set `APP_URL` to the exact production origin: `https://...`, no trailing slash, never `localhost`.
+- Set `APP_URL` to the exact production origin: `https://konekta-orcin.vercel.app`, no trailing slash, never `localhost`.
 
 ## 3. Environment isolation
 
@@ -119,17 +119,19 @@ Do this on a phone using mobile data, not home Wi-Fi, with the Production URL:
 
 ## 9. Troubleshooting
 
-### Vercel Authentication blocks the site
+### Vercel Authentication blocks a domain
 
-If every path returns `302` to `https://vercel.com/sso-api?...`, Deployment Protection is on. This applies to Production too and means students cannot open the app.
+If every path on a domain returns `302` to `https://vercel.com/sso-api?...`, Deployment Protection is on for that domain. This is expected for Preview and team aliases; it must **not** apply to the public Production origin, or students will be asked to sign in to Vercel.
 
-- Vercel → Project → Settings → Deployment Protection → set **Vercel Authentication** to **Standard Protection** (Preview only) or disable it for Production.
-- Keep protection on for Preview deployments if you want, but Production must be public.
+- Vercel → Project → Settings → Deployment Protection → keep **Vercel Authentication** on **Standard Protection** (Preview only), not “All Deployments”.
+- The public origin `https://konekta-orcin.vercel.app` must return `200` without a Vercel login.
 - Redeploy is not required for this setting to take effect.
 
 ### The project domain is not `konekta.vercel.app`
 
-This project uses the team-scoped domain `https://<project>-<team>.vercel.app` (currently `https://konekta-ely-6b6e.vercel.app`). The bare `https://konekta.vercel.app` domain is not this deployment; do not share it. Confirm the canonical domain in Vercel → Project → Domains.
+The confirmed production origin is `https://konekta-orcin.vercel.app`. Absolute links, assets, and Livewire endpoints on the live pages use that host. The bare `https://konekta.vercel.app` domain is a different deployment; do not share it.
+
+Project/team aliases such as `konekta-ely-6b6e.vercel.app` and `konekta-git-<branch>-ely-6b6e.vercel.app` sit behind Vercel Authentication and are not the public origin.
 
 ### A branch alias returns `DEPLOYMENT_NOT_FOUND`
 
