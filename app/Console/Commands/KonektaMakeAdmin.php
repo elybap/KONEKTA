@@ -22,6 +22,10 @@ class KonektaMakeAdmin extends Command
             return Command::FAILURE;
         }
 
+        if (app()->environment('production') && $this->option('force-production')) {
+            $this->warn('Running against production with --force-production. Confirm you have a database backup before continuing.');
+        }
+
         $email = $this->argument('email');
 
         $user = User::where('email', $email)->first();

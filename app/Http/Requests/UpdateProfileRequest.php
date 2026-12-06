@@ -24,7 +24,19 @@ class UpdateProfileRequest extends FormRequest
             'school_level' => ['required', 'string', Rule::in(User::SCHOOL_LEVELS)],
             'school_name' => 'nullable|string|max:120',
             'bio' => 'nullable|string|max:1000',
-            'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:'.config('uploads.avatar_max_kb'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $mb = config('uploads.avatar_max_kb') / 1024;
+
+        return [
+            'avatar.max' => 'The profile picture must be '.$mb.' MB or smaller.',
         ];
     }
 }

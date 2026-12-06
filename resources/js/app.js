@@ -139,7 +139,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fileInput=document.getElementById('resource-file');
     const fileHint=document.getElementById('file-hint');
-    fileInput?.addEventListener('change',()=>{const file=fileInput.files?.[0];if(!file){fileHint&&(fileHint.textContent='');return;}const mb=(file.size/1024/1024).toFixed(2);fileHint&&(fileHint.textContent=`${file.name} · ${mb} MB${file.size>4*1024*1024?' · exceeds 4 MB limit':''}`)});
+    const maxFileSizeMB = window.KONEKTA_CONFIG?.resourceMaxKB ? window.KONEKTA_CONFIG.resourceMaxKB / 1024 : 4;
+    fileInput?.addEventListener('change',()=>{const file=fileInput.files?.[0];if(!file){fileHint&&(fileHint.textContent='');return;}const mb=(file.size/1024/1024).toFixed(2);const limitBytes = window.KONEKTA_CONFIG?.resourceMaxKB ? window.KONEKTA_CONFIG.resourceMaxKB * 1024 : 4*1024*1024;fileHint&&(fileHint.textContent=`${file.name} · ${mb} MB${file.size>limitBytes?' · exceeds '+maxFileSizeMB+' MB limit':''}`)});
 
     document.querySelectorAll('.love-toggle-form').forEach((form)=>{
         form.addEventListener('submit',async (event)=>{

@@ -55,7 +55,7 @@
             <p class="pdf-preview-fallback">If the PDF does not appear in your browser, <a class="button button-soft button-small" href="{{ $previewUrl }}" target="_blank" rel="noopener">Open PDF</a></p>
         </div>
     @elseif($kind === 'image')
-        <div class="file-preview file-preview-image"><img src="{{ $previewUrl }}" alt="Preview of {{ $title }}"></div>
+        <div class="file-preview file-preview-image"><img src="{{ $previewUrl }}" alt="Preview of {{ $title }}" loading="lazy"></div>
     @elseif($kind === 'text')
         <pre class="file-preview file-preview-text">{{ $content }}</pre>
     @elseif(isset($previewMessage))

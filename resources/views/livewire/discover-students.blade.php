@@ -57,9 +57,9 @@
 
                 <div class="student-card-footer">
                     <a class="lab" href="{{ route('profile.show', $student) }}" style="text-decoration:none">
-                        {{ $student->acceptedConnectionsCount() }} {{ Str::plural('Connection', $student->acceptedConnectionsCount()) }}
+                        {{ $student->total_accepted_connections ?? $student->acceptedConnectionsCount() }} {{ Str::plural('Connection', $student->total_accepted_connections ?? $student->acceptedConnectionsCount()) }}
                     </a>
-                    <livewire:connect-button :target-user-id="$student->id" :compact="true" :key="'discover-connect-'.$student->id" />
+                    <livewire:connect-button :target-user-id="$student->id" :compact="true" :preloaded-state="$student->connection_state ?? 'none'" :key="'discover-connect-'.$student->id" />
                 </div>
             </article>
         @empty

@@ -12,7 +12,7 @@ class StageSixCardContentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_highlight_uses_category_chip_and_description_instead_of_filename(): void
+    public function test_home_highlight_uses_side_tab_and_description_instead_of_filename(): void
     {
         $owner = User::factory()->create();
         AcademicResource::forceCreate([
@@ -28,7 +28,7 @@ class StageSixCardContentTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('category-chip', false)
+            ->assertSee('spine-tab', false)
             ->assertSee('Presentations')
             ->assertSee('A practical guide to routing protocols and network design.')
             ->assertDontSee('Enterprise-Routing.pdf');
@@ -52,7 +52,7 @@ class StageSixCardContentTest extends TestCase
         $this->get(route('profile.show', $owner))
             ->assertOk()
             ->assertSee('resource-mini-card', false)
-            ->assertSee('category-chip', false)
+            ->assertSee('spine-tab', false)
             ->assertSee('description')
             ->assertSee('Study Guides');
     }

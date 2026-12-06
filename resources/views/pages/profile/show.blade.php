@@ -4,7 +4,7 @@
 <div class="container profile-page" data-profile-id="{{ $user->id }}">
     <div class="profile-cover"></div>
     <div class="profile-avatar">
-        @if($user->profile_picture)
+        @if($user->profile_picture && Storage::disk('public')->exists($user->profile_picture))
             <img src="{{ Storage::disk('public')->url($user->profile_picture) }}" alt="{{ $user->name }}">
         @else
             {{ $user->initials() }}

@@ -1,5 +1,12 @@
 @extends('layouts.app')
 @section('title','Resource Library — KONEKTA')
+@php
+    $maxResourceMB = config('uploads.resource_max_kb') / 1024;
+    $maxAvatarMB = config('uploads.avatar_max_kb') / 1024;
+@endphp
+@push('scripts')
+    <script>window.KONEKTA_CONFIG = {resourceMaxKB: {{ config('uploads.resource_max_kb') }}, avatarMaxKB: {{ config('uploads.avatar_max_kb') }}};</script>
+@endpush
 @section('content')
 <section class="hero-section gradient-green" style="background-image:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.24)),url('{{ asset('images/brand/gradient-green-glow.webp') }}');background-size:cover;background-position:center">
     <div class="hero-inner" style="min-height:320px;padding-top:48px;padding-bottom:48px">
@@ -11,7 +18,7 @@
         <div class="hero-card">
             <span class="eyebrow">Upload a resource</span>
             <h3>PDF · DOC · PPT · XLS · TXT · PNG · JPG</h3>
-            <p>Maximum file size: 4 MB.</p>
+            <p>Maximum file size: {{ $maxResourceMB }} MB.</p>
             @auth
                 <button class="button button-accent" type="button" onclick="const d=document.getElementById('resourceModal');d.showModal();d.classList.add('dialog-open')">Upload resource</button>
             @else
@@ -46,8 +53,8 @@
                     <option>{{ $c }}</option>
                 @endforeach
             </select>
-            <label>File · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, PNG or JPG · Max 4 MB</label>
-            <input type="file" name="file" required id="resource-file">
+            <label>File · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, PNG or JPG · Max {{ $maxResourceMB }} MB</label>
+            <input type="file" name="file" required id="resource-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg">
             @error('file')<div class="error">{{ $message }}</div>@enderror
             <small id="file-hint" class="lab"></small>
             <button class="button" type="submit" style="margin-top:16px"><span class="button-label">Upload resource</span></button>
